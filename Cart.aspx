@@ -7,21 +7,14 @@
 
         <asp:Panel ID="pnlCart" runat="server">
             <table style="max-width:720px;margin:0 auto 20px;">
-                <tr><th>Item</th><th>Qty</th><th>Unit price</th><th>Subtotal</th><th></th><th></th></tr>
+                <tr><th>Item</th><th>Qty</th><th>Unit price</th><th>Subtotal</th><th></th></tr>
                 <asp:Repeater ID="rptCart" runat="server" OnItemCommand="rptCart_ItemCommand">
                     <ItemTemplate>
                         <tr>
                             <td><%# Eval("Name") %></td>
-                            <td style="display:flex;gap:6px;align-items:center;">
-                                <asp:TextBox ID="txtQty" runat="server" Text='<%# Eval("Quantity") %>'
-                                    title="Enter a quantity of 1 or more" style="width:56px;padding:6px;border-radius:6px;border:1px solid var(--border);" />
-                                <asp:RangeValidator runat="server" ControlToValidate="txtQty" CssClass="field-error"
-                                    MinimumValue="1" MaximumValue="99" Type="Integer" Display="Dynamic" Text="Qty 1-99" />
-                            </td>
+                            <td><%# Eval("Quantity") %></td>
                             <td>R<%# Eval("Price", "{0:0.00}") %></td>
                             <td>R<%# Eval("Subtotal", "{0:0.00}") %></td>
-                            <td><asp:LinkButton runat="server" CommandName="UpdateQty" CommandArgument='<%# Eval("ItemID") %>'
-                                    Text="Update" ToolTip="Update this item's quantity" /></td>
                             <td><asp:LinkButton runat="server" CommandName="Remove" CommandArgument='<%# Eval("ItemID") %>'
                                     Text="Remove" style="color:var(--danger);" ToolTip="Remove this item from your cart"
                                     CausesValidation="false" OnClientClick="return confirm('Remove this item from your cart?');" /></td>

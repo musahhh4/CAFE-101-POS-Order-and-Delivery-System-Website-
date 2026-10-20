@@ -15,7 +15,7 @@ namespace Cafe101Website
             lblStockNotice.Visible = false;
 
             // Must rebind on every request (not just !IsPostBack) so the
-            // Remove button's ItemCommand can actually fire \u2014 see the
+            // Remove button's ItemCommand can actually fire - see the
             // note in Menu.aspx.cs for why.
             BindCart();
         }
@@ -51,41 +51,13 @@ namespace Cafe101Website
 
         protected void rptCart_ItemCommand(object source, System.Web.UI.WebControls.RepeaterCommandEventArgs e)
         {
-            int itemId = int.Parse(e.CommandArgument.ToString());
-            var cart = Session["Cart"] as List<CartItem> ?? new List<CartItem>();
-
             if (e.CommandName == "Remove")
             {
+                int itemId = int.Parse(e.CommandArgument.ToString());
+                var cart = Session["Cart"] as List<CartItem> ?? new List<CartItem>();
+
                 cart.RemoveAll(c => c.ItemID == itemId);
                 Session["Cart"] = cart;
-            }
-            else if (e.CommandName == "UpdateQty")
-            {
-                if (!Page.IsValid) { BindCart(); return; }
-                var txtQty = (System.Web.UI.WebControls.TextBox)e.Item.FindControl("txtQty");
-                if (int.TryParse(txtQty.Text, out int newQty) && newQty >= 1 && newQty <= 99)
-                {
-                    var (_, stockQty, isAvailable) = DatabaseHelper.GetItemPricing(itemId);
-                    if (!isAvailable || stockQty <= 0)
-                    {
-                        cart.RemoveAll(c => c.ItemID == itemId);
-                        lblStockNotice.Visible = true;
-                        lblStockNotice.Text = "That item is no longer available and has been removed from your cart.";
-                    }
-                    else if (newQty > stockQty)
-                    {
-                        var existing = cart.FirstOrDefault(c => c.ItemID == itemId);
-                        if (existing != null) existing.Quantity = stockQty;
-                        lblStockNotice.Visible = true;
-                        lblStockNotice.Text = $"Only {stockQty} left in stock \u2014 quantity capped at {stockQty}.";
-                    }
-                    else
-                    {
-                        var existing = cart.FirstOrDefault(c => c.ItemID == itemId);
-                        if (existing != null) existing.Quantity = newQty;
-                    }
-                    Session["Cart"] = cart;
-                }
             }
             BindCart();
         }
