@@ -97,6 +97,7 @@
     <Content Include="Content\Images\logo.png" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Code\ReportsData.cs" />
     <Compile Include="Default.aspx.cs">
       <DependentUpon>Default.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>

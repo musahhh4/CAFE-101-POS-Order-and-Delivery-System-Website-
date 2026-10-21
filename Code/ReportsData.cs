@@ -1,0 +1,128 @@
+using System;
+using System.Data;
+using System.Data.SqlClient;
+
+namespace Cafe101Website.Code
+{
+    // All queries used by Account/Reports.aspx live here so the KPI cards,
+    // the charts and the Pending list are all built from the SAME rules.
+    // DatabaseHelper.cs is left untouched (other pages still use it).
+    public static class ReportsData
+    {
+        // ── THE THREE RULES (change them here and the whole page follows) ──
+
+        // 1) Which orders count as sales: everything except cancelled orders
+        //    (paid or unpaid - cash orders are often still 'Unpaid' when served).
+        public const string CountedOrders = "o.Status <> 'Cancelled'";
+
+        // 2) Online = placed on the website by a logged-in customer
+        //    (has a CustomerID and no cashier). Everything else = in-person.
+        public const string OnlineCondition = "(o.CashierID IS NULL AND o.CustomerID IS NOT NULL)";
+
+        // 3) Which statuses the "Pending orders" button lists.
+        public const string PendingStatuses = "'Pending','Preparing'";
+
+        // ── KPI SUMMARY (one query -> Revenue, Orders, Average, Online/In-person) ──
+        public class SalesSummary
+        {
+            public decimal Revenue;
+            public int Orders;
+            public int OnlineOrders;
+            public decimal OnlineRevenue;
+
+            public int InPersonOrders { get { return Orders - OnlineOrders; } }
+            public decimal InPersonRevenue { get { return Revenue - OnlineRevenue; } }
+            public decimal AverageOrder { get { return Orders == 0 ? 0m : Math.Round(Revenue / Orders, 2); } }
+        }
+
+        public static SalesSummary GetSalesSummary(DateTime from, DateTime to)
+        {
+            var dt = DatabaseHelper.GetDataTable(
+                "SELECT COUNT(*) AS Orders, " +
+                "ISNULL(SUM(o.TotalAmount),0) AS Revenue, " +
+                "ISNULL(SUM(CASE WHEN " + OnlineCondition + " THEN 1 ELSE 0 END),0) AS OnlineOrders, " +
+                "ISNULL(SUM(CASE WHEN " + OnlineCondition + " THEN o.TotalAmount ELSE 0 END),0) AS OnlineRevenue " +
+                "FROM Orders o WHERE o.CreatedAt >= @from AND o.CreatedAt < @to AND " + CountedOrders,
+                new SqlParameter("@from", from), new SqlParameter("@to", to));
+
+            var r = dt.Rows[0];
+            return new SalesSummary
+            {
+                Orders = Convert.ToInt32(r["Orders"]),
+                Revenue = Convert.ToDecimal(r["Revenue"]),
+                OnlineOrders = Convert.ToInt32(r["OnlineOrders"]),
+                OnlineRevenue = Convert.ToDecimal(r["OnlineRevenue"])
+            };
+        }
+
+        // ── SALES TREND ──
+        // Daily buckets (every day present, zero-filled) for multi-day periods.
+        public static DataTable GetSalesTrendByDay(DateTime from, DateTime to) =>
+            DatabaseHelper.GetDataTable(
+                "WITH DateSpine AS ( " +
+                "  SELECT CAST(@from AS DATE) AS D " +
+                "  UNION ALL SELECT DATEADD(DAY,1,D) FROM DateSpine WHERE D < CAST(DATEADD(DAY,-1,@to) AS DATE) " +
+                ") " +
+                "SELECT ds.D AS Bucket, " +
+                "  ISNULL(SUM(CASE WHEN " + OnlineCondition + " THEN o.TotalAmount ELSE 0 END),0) AS OnlineRevenue, " +
+                "  ISNULL(SUM(CASE WHEN " + OnlineCondition + " THEN 0 ELSE o.TotalAmount END),0) AS InPersonRevenue " +
+                "FROM DateSpine ds " +
+                "LEFT JOIN Orders o ON CAST(o.CreatedAt AS DATE) = ds.D AND " + CountedOrders + " " +
+                "GROUP BY ds.D ORDER BY ds.D OPTION (MAXRECURSION 366)",
+                new SqlParameter("@from", from), new SqlParameter("@to", to));
+
+        // Hourly buckets (00:00-23:00) used when the period is a single day ("Today"),
+        // because one daily point can't draw a line.
+        public static DataTable GetSalesTrendByHour(DateTime from, DateTime to) =>
+            DatabaseHelper.GetDataTable(
+                "WITH H AS ( SELECT 0 AS N UNION ALL SELECT N+1 FROM H WHERE N < 23 ) " +
+                "SELECT DATEADD(HOUR, H.N, CAST(CAST(@from AS DATE) AS DATETIME)) AS Bucket, " +
+                "  ISNULL(SUM(CASE WHEN " + OnlineCondition + " THEN o.TotalAmount ELSE 0 END),0) AS OnlineRevenue, " +
+                "  ISNULL(SUM(CASE WHEN " + OnlineCondition + " THEN 0 ELSE o.TotalAmount END),0) AS InPersonRevenue " +
+                "FROM H " +
+                "LEFT JOIN Orders o ON o.CreatedAt >= @from AND o.CreatedAt < @to " +
+                "  AND DATEPART(HOUR, o.CreatedAt) = H.N AND " + CountedOrders + " " +
+                "GROUP BY H.N ORDER BY H.N",
+                new SqlParameter("@from", from), new SqlParameter("@to", to));
+
+        // ── PENDING ORDERS (the button) - not limited to the time period ──
+        public static DataTable GetPendingOrders() =>
+            DatabaseHelper.GetDataTable(
+                "SELECT o.OrderID, o.CustomerName, o.OrderType, o.Status, " +
+                "ISNULL(o.PaymentMethod,'-') AS PaymentMethod, o.PaymentStatus, o.TotalAmount, " +
+                "CASE WHEN " + OnlineCondition + " THEN 'Online' ELSE 'In-person' END AS Channel, " +
+                "CONVERT(NVARCHAR(16), o.CreatedAt, 120) AS Placed, " +
+                "DATEDIFF(MINUTE, o.CreatedAt, GETDATE()) AS MinutesAgo " +
+                "FROM Orders o WHERE o.Status IN (" + PendingStatuses + ") " +
+                "ORDER BY o.CreatedAt ASC");
+
+        // ── DELIVERY (ISNULL fixes a crash when there are no delivery orders:
+        //    SUM() over zero rows is NULL and Convert.ToInt32(NULL) throws) ──
+        public static DataTable GetDeliveryPerformance(DateTime from, DateTime to) =>
+            DatabaseHelper.GetDataTable(
+                "SELECT COUNT(*) AS TotalDeliveries, " +
+                "ISNULL(SUM(CASE WHEN Status='Delivered' THEN 1 ELSE 0 END),0) AS Completed, " +
+                "ISNULL(SUM(CASE WHEN Status IN ('Pending','Preparing','Ready','OutForDelivery') THEN 1 ELSE 0 END),0) AS Outstanding " +
+                "FROM Orders WHERE OrderType='Delivery' AND CreatedAt >= @from AND CreatedAt < @to AND Status<>'Cancelled'",
+                new SqlParameter("@from", from), new SqlParameter("@to", to));
+
+        // ── FEEDBACK (falls back if the date column has a different name) ──
+        public static DataTable GetRecentFeedback(int topN = 8)
+        {
+            try
+            {
+                return DatabaseHelper.GetDataTable(
+                    "SELECT TOP(@n) f.Rating, ISNULL(f.Comment,'') AS Comment, " +
+                    "CONVERT(NVARCHAR(10), f.CreatedAt, 103) AS FeedbackDate " +
+                    "FROM OrderFeedback f ORDER BY f.CreatedAt DESC",
+                    new SqlParameter("@n", topN));
+            }
+            catch (SqlException)
+            {
+                return DatabaseHelper.GetDataTable(
+                    "SELECT TOP(@n) Rating, ISNULL(Comment,'') AS Comment, '' AS FeedbackDate FROM OrderFeedback",
+                    new SqlParameter("@n", topN));
+            }
+        }
+    }
+}

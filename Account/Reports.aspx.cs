@@ -1,4 +1,5 @@
-using System;
+﻿using System;
+using System.Data;
 using System.Globalization;
 using System.Linq;
 using System.Text;
@@ -8,14 +9,16 @@ namespace Cafe101Website.Account
 {
     public partial class Reports : System.Web.UI.Page
     {
+        static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+
         protected void Page_Load(object sender, EventArgs e)
         {
             if (!AccessControl.Require(this, "Manager", "Owner")) return;
 
             if (!IsPostBack)
             {
-                txtFrom.Text = DateTime.Today.AddDays(-7).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-                txtTo.Text = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                txtFrom.Text = DateTime.Today.AddDays(-7).ToString("yyyy-MM-dd", Inv);
+                txtTo.Text = DateTime.Today.ToString("yyyy-MM-dd", Inv);
                 BindReports();
             }
         }
@@ -28,55 +31,172 @@ namespace Cafe101Website.Account
 
         protected void btnApplyRange_Click(object sender, EventArgs e) => BindReports();
 
-        (DateTime from, DateTime to) GetSelectedRange()
+        // Shows / hides the pending-orders list. The rest of the page is
+        // rebound too so the charts survive the postback.
+        protected void btnPending_Click(object sender, EventArgs e)
+        {
+            pnlPending.Visible = !pnlPending.Visible;
+            BindReports();
+        }
+
+        // Returns [start, end) - end is exclusive (midnight after the last day).
+        (DateTime start, DateTime end) GetSelectedRange()
         {
             DateTime today = DateTime.Today;
+            DateTime start, end;
             switch (ddlPeriod.SelectedValue)
             {
                 case "today":
-                    return (today, today.AddDays(1));
+                    start = today; end = today.AddDays(1); break;
                 case "30d":
-                    return (today.AddDays(-29), today.AddDays(1));
+                    start = today.AddDays(-29); end = today.AddDays(1); break;
                 case "custom":
-                    DateTime from = DateTime.TryParseExact(txtFrom.Text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var f) ? f : today.AddDays(-7);
-                    DateTime to = DateTime.TryParseExact(txtTo.Text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var t) ? t.AddDays(1) : today.AddDays(1);
-                    if (to <= from) to = from.AddDays(1); // guard against an inverted range
-                    return (from, to);
+                    start = DateTime.TryParseExact(txtFrom.Text, "yyyy-MM-dd", Inv, DateTimeStyles.None, out var f) ? f : today.AddDays(-7);
+                    end = DateTime.TryParseExact(txtTo.Text, "yyyy-MM-dd", Inv, DateTimeStyles.None, out var t) ? t.AddDays(1) : today.AddDays(1);
+                    if (end <= start) end = start.AddDays(1);          // inverted range guard
+                    if ((end - start).TotalDays > 366) start = end.AddDays(-366); // date-spine recursion limit
+                    break;
                 default: // "7d"
-                    return (today.AddDays(-6), today.AddDays(1));
+                    start = today.AddDays(-6); end = today.AddDays(1); break;
+            }
+            return (start, end);
+        }
+
+        // Runs one report section; if it fails, only that section is affected
+        // (previously one failing query blanked the KPI cards AND all charts).
+        void Guard(string where, Action work, Action onFail = null)
+        {
+            try { work(); }
+            catch (Exception ex)
+            {
+                Logger.LogError("Account.Reports." + where, ex);
+                if (onFail != null) onFail();
             }
         }
 
         void BindReports()
         {
-            var (from, to) = GetSelectedRange();
+            var (start, end) = GetSelectedRange();
+            bool singleDay = (end - start).TotalDays <= 1;
+            var js = new StringBuilder();
+            decimal revenue = 0m;
 
-            try
+            lblPeriodNote.Text = singleDay
+                ? start.ToString("dd MMM yyyy", Inv)
+                : start.ToString("dd MMM yyyy", Inv) + " to " + end.AddDays(-1).ToString("dd MMM yyyy", Inv);
+
+            // ── KPI cards + online/in-person (ONE query, so they always agree) ──
+            Guard("Summary", () =>
             {
-                lblRevenue.Text = DatabaseHelper.GetRevenueForRange(from, to).ToString("0.00");
-                int orderCount = DatabaseHelper.GetOrderCountForRange(from, to);
-                lblOrderCount.Text = orderCount.ToString();
-                lblAvgOrder.Text = DatabaseHelper.GetAverageOrderValue(from, to).ToString("0.00");
+                var s = ReportsData.GetSalesSummary(start, end);
+                revenue = s.Revenue;
+                lblRevenue.Text = "R" + s.Revenue.ToString("0.00");
+                lblOrderCount.Text = s.Orders.ToString();
+                lblAvgOrder.Text = "R" + s.AverageOrder.ToString("0.00");
+                lblOnlineVsInPerson.Text = s.OnlineOrders + " online / " + s.InPersonOrders + " in-person";
+                lblOnlineVsInPersonRevenue.Text = "R" + s.OnlineRevenue.ToString("0.00") + " online, R" + s.InPersonRevenue.ToString("0.00") + " in-person";
 
-                var channels = DatabaseHelper.GetOnlineVsInPerson(from, to);
-                int online = 0, inPerson = 0;
-                foreach (System.Data.DataRow row in channels.Rows)
+                lblNoChannel.Visible = s.Orders == 0;
+                if (s.Orders > 0)
                 {
-                    if (row["Channel"].ToString() == "Online") online = Convert.ToInt32(row["OrderCount"]);
-                    else inPerson = Convert.ToInt32(row["OrderCount"]);
+                    js.Append("window.cafe101ChannelLabels=[\"Online\",\"In-person\"];");
+                    js.Append("window.cafe101ChannelValues=[").Append(s.OnlineOrders).Append(",").Append(s.InPersonOrders).Append("];");
                 }
-                lblOnlineVsInPerson.Text = $"{online} online / {inPerson} in-person";
+            }, () =>
+            {
+                lblRevenue.Text = "-"; lblOrderCount.Text = "-"; lblAvgOrder.Text = "-";
+                lblOnlineVsInPerson.Text = "-"; lblOnlineVsInPersonRevenue.Text = "";
+            });
 
-                var peakHours = DatabaseHelper.GetPeakHours(from, to);
-                if (peakHours.Rows.Count == 0)
+            // ── Sales trend (hourly for a single day, daily otherwise) ──
+            Guard("Trend", () =>
+            {
+                DataTable trend = singleDay
+                    ? ReportsData.GetSalesTrendByHour(start, end)
+                    : ReportsData.GetSalesTrendByDay(start, end);
+
+                var rows = trend.Rows.Cast<DataRow>().ToList();
+                decimal sum = rows.Sum(r => Convert.ToDecimal(r["OnlineRevenue"]) + Convert.ToDecimal(r["InPersonRevenue"]));
+                bool any = sum > 0;
+                lblNoTrend.Visible = !any;
+
+                if (any)
                 {
-                    lblNoPeakData.Visible = true;
-                    rptPeakHours.DataSource = null;
+                    string fmt = singleDay ? "HH:mm" : "dd MMM";
+                    js.Append("window.cafe101TrendLabels=[").Append(string.Join(",", rows.Select(r => JsString(Convert.ToDateTime(r["Bucket"]).ToString(fmt, Inv))))).Append("];");
+                    js.Append("window.cafe101TrendOnline=[").Append(string.Join(",", rows.Select(r => Convert.ToDecimal(r["OnlineRevenue"]).ToString("0.00", Inv)))).Append("];");
+                    js.Append("window.cafe101TrendInPerson=[").Append(string.Join(",", rows.Select(r => Convert.ToDecimal(r["InPersonRevenue"]).ToString("0.00", Inv)))).Append("];");
+                    js.Append("window.cafe101TrendTotal=[").Append(string.Join(",", rows.Select(r => (Convert.ToDecimal(r["OnlineRevenue"]) + Convert.ToDecimal(r["InPersonRevenue"])).ToString("0.00", Inv)))).Append("];");
+
+                    lblTrendTotal.Text = "Chart total: R" + sum.ToString("0.00") +
+                        (sum == revenue ? " (matches Revenue above)" : " (Revenue above: R" + revenue.ToString("0.00") + " - please check)");
                 }
+                else lblTrendTotal.Text = "";
+            });
+
+            // ── Pending orders button (+ list when opened) ──
+            Guard("Pending", () =>
+            {
+                var pending = ReportsData.GetPendingOrders();
+                btnPending.Text = (pnlPending.Visible ? "Hide pending orders" : "Pending orders") + " (" + pending.Rows.Count + ")";
+                if (pnlPending.Visible)
+                {
+                    rptPending.DataSource = pending;
+                    rptPending.DataBind();
+                    lblNoPending.Visible = pending.Rows.Count == 0;
+                }
+            });
+
+            // ── Category + payment doughnuts ──
+            Guard("Category", () =>
+            {
+                var byCategory = DatabaseHelper.GetRevenueByCategory(start, end);
+                lblNoCategory.Visible = byCategory.Rows.Count == 0;
+                if (byCategory.Rows.Count > 0)
+                {
+                    js.Append("window.cafe101CategoryLabels=[").Append(string.Join(",", byCategory.Rows.Cast<DataRow>().Select(r => JsString(r["Category"].ToString())))).Append("];");
+                    js.Append("window.cafe101CategoryValues=[").Append(string.Join(",", byCategory.Rows.Cast<DataRow>().Select(r => Convert.ToDecimal(r["Revenue"]).ToString("0.00", Inv)))).Append("];");
+                }
+            });
+
+            Guard("Payment", () =>
+            {
+                var byPayment = DatabaseHelper.GetPaymentMethodDistribution(start, end);
+                lblNoPayment.Visible = byPayment.Rows.Count == 0;
+                if (byPayment.Rows.Count > 0)
+                {
+                    js.Append("window.cafe101PaymentLabels=[").Append(string.Join(",", byPayment.Rows.Cast<DataRow>().Select(r => JsString(r["Method"].ToString())))).Append("];");
+                    js.Append("window.cafe101PaymentValues=[").Append(string.Join(",", byPayment.Rows.Cast<DataRow>().Select(r => Convert.ToInt32(r["OrderCount"]).ToString(Inv)))).Append("];");
+                }
+            });
+
+            // ── Delivery performance ──
+            Guard("Delivery", () =>
+            {
+                var d = ReportsData.GetDeliveryPerformance(start, end);
+                int total = 0, completed = 0, outstanding = 0;
+                if (d.Rows.Count > 0)
+                {
+                    total = Convert.ToInt32(d.Rows[0]["TotalDeliveries"]);
+                    completed = Convert.ToInt32(d.Rows[0]["Completed"]);
+                    outstanding = Convert.ToInt32(d.Rows[0]["Outstanding"]);
+                }
+                lblTotalDeliveries.Text = total.ToString();
+                lblCompletedDeliveries.Text = completed.ToString();
+                lblOutstandingDeliveries.Text = outstanding.ToString();
+                lblDeliveryCompletionRate.Text = total == 0 ? "0" : Math.Round(completed * 100.0 / total).ToString();
+            });
+
+            // ── Peak hours ──
+            Guard("PeakHours", () =>
+            {
+                var peak = DatabaseHelper.GetPeakHours(start, end);
+                lblNoPeakData.Visible = peak.Rows.Count == 0;
+                if (peak.Rows.Count == 0) { rptPeakHours.DataSource = null; }
                 else
                 {
-                    int maxCount = peakHours.Rows.Cast<System.Data.DataRow>().Max(r => Convert.ToInt32(r["OrderCount"]));
-                    var view = peakHours.Rows.Cast<System.Data.DataRow>().Select(r =>
+                    int max = peak.Rows.Cast<DataRow>().Max(r => Convert.ToInt32(r["OrderCount"]));
+                    rptPeakHours.DataSource = peak.Rows.Cast<DataRow>().Select(r =>
                     {
                         int hour = Convert.ToInt32(r["HourOfDay"]);
                         int count = Convert.ToInt32(r["OrderCount"]);
@@ -84,134 +204,86 @@ namespace Cafe101Website.Account
                         {
                             HourLabel = (hour % 12 == 0 ? 12 : hour % 12) + (hour < 12 ? "am" : "pm"),
                             OrderCount = count,
-                            BarPercent = maxCount == 0 ? 0 : (count * 100 / maxCount)
+                            BarPercent = max == 0 ? 0 : (count * 100 / max)
                         };
                     }).ToList();
-                    lblNoPeakData.Visible = false;
-                    rptPeakHours.DataSource = view;
                 }
                 rptPeakHours.DataBind();
+            });
 
-                var topSellers = DatabaseHelper.GetTopSellersForRange(from, to);
-                rptTopSellers.DataSource = topSellers;
+            // ── Top sellers ──
+            Guard("TopSellers", () =>
+            {
+                var top = DatabaseHelper.GetTopSellersForRange(start, end);
+                rptTopSellers.DataSource = top;
                 rptTopSellers.DataBind();
-                lblNoTopSellers.Visible = topSellers.Rows.Count == 0;
+                lblNoTopSellers.Visible = top.Rows.Count == 0;
+            });
 
-                // Feedback and cancellations are shown all-time (not period-scoped)
-                // since they're relatively rare events best viewed in full.
-                var feedbackSummary = DatabaseHelper.GetFeedbackSummary();
-                if (feedbackSummary.Rows.Count > 0 && feedbackSummary.Rows[0]["AvgRating"] != DBNull.Value)
+            // ── Feedback (all-time) ──
+            Guard("FeedbackSummary", () =>
+            {
+                var fs = DatabaseHelper.GetFeedbackSummary();
+                if (fs.Rows.Count > 0 && fs.Rows[0]["AvgRating"] != DBNull.Value)
                 {
-                    lblAvgRating.Text = Convert.ToDecimal(feedbackSummary.Rows[0]["AvgRating"]).ToString("0.0");
-                    lblReviewCount.Text = feedbackSummary.Rows[0]["TotalReviews"].ToString();
+                    lblAvgRating.Text = Convert.ToDecimal(fs.Rows[0]["AvgRating"]).ToString("0.0");
+                    lblReviewCount.Text = fs.Rows[0]["TotalReviews"].ToString();
                 }
                 else { lblAvgRating.Text = "-"; lblReviewCount.Text = "0"; }
+            }, () => { lblAvgRating.Text = "-"; lblReviewCount.Text = "0"; });
 
-                var feedback = DatabaseHelper.GetRecentFeedback();
+            Guard("Feedback", () =>
+            {
+                var feedback = ReportsData.GetRecentFeedback();
                 rptFeedback.DataSource = feedback;
                 rptFeedback.DataBind();
                 lblNoFeedback.Visible = feedback.Rows.Count == 0;
+            });
 
+            // ── Cancellations (all-time) ──
+            Guard("CancelledCount", () =>
+            {
                 lblCancelledCount.Text = DatabaseHelper.GetCancelledOrderCount().ToString();
-                var cancellations = DatabaseHelper.GetCancellationReport();
-                rptCancellations.DataSource = cancellations;
+            }, () => { lblCancelledCount.Text = "-"; });
+
+            Guard("Cancellations", () =>
+            {
+                var c = DatabaseHelper.GetCancellationReport();
+                rptCancellations.DataSource = c;
                 rptCancellations.DataBind();
-                lblNoCancellations.Visible = cancellations.Rows.Count == 0;
+                lblNoCancellations.Visible = c.Rows.Count == 0;
+            });
 
-                BindCharts(from, to, online, inPerson);
-            }
-            catch (Exception ex)
-            {
-                Logger.LogError("Account.Reports.BindReports", ex);
-                lblRevenue.Text = "-"; lblOrderCount.Text = "-"; lblAvgOrder.Text = "-"; lblOnlineVsInPerson.Text = "-";
-            }
+            litChartData.Text = "<script>" + js.ToString() + "</script>";
         }
 
-        // Builds the JS data arrays Chart.js reads (see the <script> block in
-        // Reports.aspx). Every number here comes straight from the same
-        // queries backing the KPI cards above - nothing invented for the
-        // chart specifically, so the visuals can't drift out of sync with
-        // the numbers next to them.
-        void BindCharts(DateTime from, DateTime to, int online, int inPerson)
+        // ── Markup helpers ──
+        protected static string Waiting(object minutes)
         {
-            var sb = new StringBuilder();
-
-            try
-            {
-                var trend = DatabaseHelper.GetSalesTrendByDay(from, to);
-                if (trend.Rows.Count == 0)
-                {
-                    lblNoTrend.Visible = true;
-                }
-                else
-                {
-                    lblNoTrend.Visible = false;
-                    var labels = trend.Rows.Cast<System.Data.DataRow>()
-                        .Select(r => JsString(Convert.ToDateTime(r["OrderDate"]).ToString("dd MMM", CultureInfo.InvariantCulture)));
-                    var onlineVals = trend.Rows.Cast<System.Data.DataRow>()
-                        .Select(r => Convert.ToDecimal(r["OnlineRevenue"]).ToString("0.00", CultureInfo.InvariantCulture));
-                    var inPersonVals = trend.Rows.Cast<System.Data.DataRow>()
-                        .Select(r => Convert.ToDecimal(r["InPersonRevenue"]).ToString("0.00", CultureInfo.InvariantCulture));
-
-                    sb.Append("window.cafe101TrendLabels=[").Append(string.Join(",", labels)).Append("];");
-                    sb.Append("window.cafe101TrendOnline=[").Append(string.Join(",", onlineVals)).Append("];");
-                    sb.Append("window.cafe101TrendInPerson=[").Append(string.Join(",", inPersonVals)).Append("];");
-                }
-
-                if (online > 0 || inPerson > 0)
-                {
-                    sb.Append("window.cafe101ChannelLabels=[\"Online\",\"In-person\"];");
-                    sb.Append("window.cafe101ChannelValues=[").Append(online).Append(",").Append(inPerson).Append("];");
-                }
-
-                var byCategory = DatabaseHelper.GetRevenueByCategory(from, to);
-                lblNoCategory.Visible = byCategory.Rows.Count == 0;
-                if (byCategory.Rows.Count > 0)
-                {
-                    var catLabels = byCategory.Rows.Cast<System.Data.DataRow>().Select(r => JsString(r["Category"].ToString()));
-                    var catVals = byCategory.Rows.Cast<System.Data.DataRow>()
-                        .Select(r => Convert.ToDecimal(r["Revenue"]).ToString("0.00", CultureInfo.InvariantCulture));
-                    sb.Append("window.cafe101CategoryLabels=[").Append(string.Join(",", catLabels)).Append("];");
-                    sb.Append("window.cafe101CategoryValues=[").Append(string.Join(",", catVals)).Append("];");
-                }
-
-                var byPayment = DatabaseHelper.GetPaymentMethodDistribution(from, to);
-                lblNoPayment.Visible = byPayment.Rows.Count == 0;
-                if (byPayment.Rows.Count > 0)
-                {
-                    var payLabels = byPayment.Rows.Cast<System.Data.DataRow>().Select(r => JsString(r["Method"].ToString()));
-                    var payVals = byPayment.Rows.Cast<System.Data.DataRow>().Select(r => r["OrderCount"].ToString());
-                    sb.Append("window.cafe101PaymentLabels=[").Append(string.Join(",", payLabels)).Append("];");
-                    sb.Append("window.cafe101PaymentValues=[").Append(string.Join(",", payVals)).Append("];");
-                }
-
-                var delivery = DatabaseHelper.GetDeliveryPerformance(from, to);
-                if (delivery.Rows.Count > 0)
-                {
-                    int total = Convert.ToInt32(delivery.Rows[0]["TotalDeliveries"]);
-                    int completed = Convert.ToInt32(delivery.Rows[0]["Completed"]);
-                    int outstanding = Convert.ToInt32(delivery.Rows[0]["Outstanding"]);
-                    lblTotalDeliveries.Text = total.ToString();
-                    lblCompletedDeliveries.Text = completed.ToString();
-                    lblOutstandingDeliveries.Text = outstanding.ToString();
-                    lblDeliveryCompletionRate.Text = total == 0 ? "0" : Math.Round(completed * 100.0 / total).ToString();
-                }
-            }
-            catch (Exception ex)
-            {
-                Logger.LogError("Account.Reports.BindCharts", ex);
-            }
-
-            litChartData.Text = sb.ToString();
+            int m = (minutes == null || minutes == DBNull.Value) ? 0 : Convert.ToInt32(minutes);
+            if (m < 0) m = 0;
+            if (m < 60) return m + " min";
+            if (m < 1440) return (m / 60) + " h " + (m % 60) + " min";
+            return (m / 1440) + " day(s)";
         }
 
-        // Minimal, safe JS string-literal escaping for the handful of
-        // server-generated labels (dates, category names) injected into the
-        // inline script - avoids a JSON library dependency for this small a job.
+        protected static string StatusColor(object status)
+        {
+            switch (Convert.ToString(status))
+            {
+                case "Pending": return "#E8B04A";
+                case "Preparing": return "#6FB7E9";
+                default: return "inherit";
+            }
+        }
+
+        // Safe JS string literal for labels injected into the inline script.
         static string JsString(string value)
         {
             if (value == null) return "null";
-            return "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+            return "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"")
+                               .Replace("\r", " ").Replace("\n", " ")
+                               .Replace("<", "\\u003c").Replace(">", "\\u003e") + "\"";
         }
     }
 }
