@@ -26,6 +26,14 @@ namespace Cafe101Website
             }
         }
 
+        public string RatingStars(object value)
+        {
+            decimal avg = value == null || value == DBNull.Value ? 0m : Convert.ToDecimal(value);
+            int filled = (int)Math.Round(avg, MidpointRounding.AwayFromZero);
+            filled = Math.Max(0, Math.Min(5, filled));
+            return new string('★', filled) + new string('☆', 5 - filled);
+        }
+
         void BindTestimonials()
         {
             try

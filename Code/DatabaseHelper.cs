@@ -33,6 +33,7 @@ namespace Cafe101Website.Code
         {
             PageCache.Remove("categories");
             PageCache.Remove("featured");
+            PageCache.Remove("featured:4");
         }
 
         public static SqlConnection GetConnection() => new SqlConnection(ConnectionString);
@@ -244,23 +245,52 @@ namespace Cafe101Website.Code
 
         public static DataTable GetMenuItems(int? categoryId = null, string search = null)
         {
-            string sql = "SELECT m.ItemID, c.Name AS Category, m.Name, m.Description, m.Price, " +
-                         "m.StockQty, m.MinStockQty, m.IsAvailable, ISNULL(m.ImagePath,'') AS ImagePath, " +
-                         "CAST(CASE WHEN m.StockQty <= m.MinStockQty THEN 1 ELSE 0 END AS BIT) AS LowStock " +
-                         "FROM MenuItems m JOIN Categories c ON m.CategoryID=c.CategoryID WHERE 1=1 ";
+            // Reviews are an optional enhancement: if the Review table/schema is
+            // not yet deployed on the configured database, the menu must still load.
+            string filters = " FROM MenuItems m JOIN Categories c ON m.CategoryID=c.CategoryID WHERE 1=1 ";
             var ps = new System.Collections.Generic.List<SqlParameter>();
-            if (categoryId.HasValue) { sql += "AND m.CategoryID=@cid "; ps.Add(new SqlParameter("@cid", categoryId.Value)); }
-            if (!string.IsNullOrWhiteSpace(search)) { sql += "AND m.Name LIKE @s "; ps.Add(new SqlParameter("@s", "%" + search + "%")); }
-            sql += "ORDER BY c.Name, m.Name";
-            return GetDataTable(sql, ps.ToArray());
+            if (categoryId.HasValue) { filters += "AND m.CategoryID=@cid "; ps.Add(new SqlParameter("@cid", categoryId.Value)); }
+            if (!string.IsNullOrWhiteSpace(search)) { filters += "AND m.Name LIKE @s "; ps.Add(new SqlParameter("@s", "%" + search + "%")); }
+
+            string ratedSql = "SELECT m.ItemID, c.Name AS Category, m.Name, m.Description, m.Price, " +
+                "m.StockQty, m.MinStockQty, m.IsAvailable, ISNULL(m.ImagePath,'') AS ImagePath, " +
+                "CAST(CASE WHEN m.StockQty <= m.MinStockQty THEN 1 ELSE 0 END AS BIT) AS LowStock, " +
+                "CAST(ISNULL((SELECT AVG(CAST(r.Rating AS DECIMAL(5,2))) FROM Review r WHERE r.MenuItemID=m.ItemID),0) AS DECIMAL(5,2)) AS AvgRating, " +
+                "(SELECT COUNT(*) FROM Review r WHERE r.MenuItemID=m.ItemID) AS ReviewCount " + filters + " ORDER BY c.Name, m.Name";
+            try { return GetDataTable(ratedSql, ps.ToArray()); }
+            catch (SqlException)
+            {
+                string basicSql = "SELECT m.ItemID, c.Name AS Category, m.Name, m.Description, m.Price, " +
+                    "m.StockQty, m.MinStockQty, m.IsAvailable, ISNULL(m.ImagePath,'') AS ImagePath, " +
+                    "CAST(CASE WHEN m.StockQty <= m.MinStockQty THEN 1 ELSE 0 END AS BIT) AS LowStock, " +
+                    "CAST(0 AS DECIMAL(5,2)) AS AvgRating, CAST(0 AS INT) AS ReviewCount " + filters + " ORDER BY c.Name, m.Name";
+                return GetDataTable(basicSql, ps.ToArray());
+            }
         }
 
-        public static DataTable GetFeaturedItems(int topN = 4) =>
-            GetOrSetCache($"featured:{topN}", 30, () => GetDataTable(
-                "SELECT TOP(@n) m.ItemID, m.Name, m.Description, m.Price, c.Name AS Category, ISNULL(m.ImagePath,'') AS ImagePath " +
-                "FROM MenuItems m JOIN Categories c ON m.CategoryID=c.CategoryID " +
-                "WHERE m.IsAvailable=1 AND m.StockQty>0 ORDER BY m.Price DESC",
-                new SqlParameter("@n", topN)));
+        public static DataTable GetFeaturedItems(int topN = 4)
+        {
+            return GetOrSetCache($"featured:{topN}", 30, () =>
+            {
+                try
+                {
+                    return GetDataTable(
+                        "SELECT TOP(@n) m.ItemID, m.Name, m.Description, m.Price, c.Name AS Category, ISNULL(m.ImagePath,'') AS ImagePath, " +
+                        "CAST(ISNULL((SELECT AVG(CAST(r.Rating AS DECIMAL(5,2))) FROM Review r WHERE r.MenuItemID=m.ItemID),0) AS DECIMAL(5,2)) AS AvgRating, " +
+                        "(SELECT COUNT(*) FROM Review r WHERE r.MenuItemID=m.ItemID) AS ReviewCount " +
+                        "FROM MenuItems m JOIN Categories c ON m.CategoryID=c.CategoryID " +
+                        "WHERE m.IsAvailable=1 AND m.StockQty>0 ORDER BY m.Price DESC", new SqlParameter("@n", topN));
+                }
+                catch (SqlException)
+                {
+                    return GetDataTable(
+                        "SELECT TOP(@n) m.ItemID, m.Name, m.Description, m.Price, c.Name AS Category, ISNULL(m.ImagePath,'') AS ImagePath, " +
+                        "CAST(0 AS DECIMAL(5,2)) AS AvgRating, CAST(0 AS INT) AS ReviewCount " +
+                        "FROM MenuItems m JOIN Categories c ON m.CategoryID=c.CategoryID " +
+                        "WHERE m.IsAvailable=1 AND m.StockQty>0 ORDER BY m.Price DESC", new SqlParameter("@n", topN));
+                }
+            });
+        }
 
         // Live (never cached) stock + price lookup for one item. GetMenuItems()
         // is cached for 30s for menu browsing performance, which is fine for
@@ -381,7 +411,9 @@ namespace Cafe101Website.Code
                 "CONVERT(NVARCHAR,o.CreatedAt,103)+' '+CONVERT(NVARCHAR(5),o.CreatedAt,108) AS OrderTime, " +
                 "CASE WHEN o.Status='Pending' THEN 1 ELSE 0 END AS CanCancel, " +
                 "CASE WHEN o.Status IN ('Delivered','Collected','Served') " +
-                "     AND NOT EXISTS (SELECT 1 FROM OrderFeedback f WHERE f.OrderID=o.OrderID) THEN 1 ELSE 0 END AS CanReview " +
+                " AND EXISTS (SELECT 1 FROM OrderItems oi WHERE oi.OrderID=o.OrderID " +
+                " AND NOT EXISTS (SELECT 1 FROM Review r WHERE r.OrderID=o.OrderID AND r.MenuItemID=oi.ItemID AND r.CustomerID=o.CustomerID)) " +
+                " THEN 1 ELSE 0 END AS CanReview " +
                 "FROM Orders o WHERE o.CustomerID=@cid ORDER BY o.CreatedAt DESC",
                 new SqlParameter("@cid", customerId));
 
@@ -540,6 +572,101 @@ namespace Cafe101Website.Code
                 "GROUP BY oi.ItemID, oi.ItemName, m.Price, m.IsAvailable, m.StockQty " +
                 "ORDER BY TimesOrdered DESC",
                 new SqlParameter("@n", topN), new SqlParameter("@cid", customerId));
+
+        // -- ITEM REVIEWS (only customers who completed an order can review) --
+        public static DataTable GetMenuItemDetails(int itemId)
+        {
+            // Keep item details available even if the optional Review schema is
+            // missing or differs on a local database. The menu uses the same fallback.
+            try
+            {
+                return GetDataTable(
+                    "SELECT m.ItemID, m.Name, m.Description, m.Price, c.Name AS Category, " +
+                    "ISNULL(m.ImagePath,'') AS ImagePath, m.IsAvailable, m.StockQty, " +
+                    "CAST(ISNULL((SELECT AVG(CAST(r.Rating AS DECIMAL(5,2))) FROM Review r WHERE r.MenuItemID=m.ItemID),0) AS DECIMAL(5,2)) AS AvgRating, " +
+                    "(SELECT COUNT(*) FROM Review r WHERE r.MenuItemID=m.ItemID) AS ReviewCount " +
+                    "FROM MenuItems m JOIN Categories c ON m.CategoryID=c.CategoryID WHERE m.ItemID=@id",
+                    new SqlParameter("@id", itemId));
+            }
+            catch (SqlException)
+            {
+                return GetDataTable(
+                    "SELECT m.ItemID, m.Name, m.Description, m.Price, c.Name AS Category, " +
+                    "ISNULL(m.ImagePath,'') AS ImagePath, m.IsAvailable, m.StockQty, " +
+                    "CAST(0 AS DECIMAL(5,2)) AS AvgRating, CAST(0 AS INT) AS ReviewCount " +
+                    "FROM MenuItems m JOIN Categories c ON m.CategoryID=c.CategoryID WHERE m.ItemID=@id",
+                    new SqlParameter("@id", itemId));
+            }
+        }
+
+        public static DataTable GetReviewsForMenuItem(int itemId)
+        {
+            try
+            {
+                return GetDataTable(
+                    "SELECT r.Rating, ISNULL(r.Comment,'') AS Comment, r.ReviewDate, " +
+                    "ISNULL(u.FirstName,'Cafe101 customer') AS ReviewerName " +
+                    "FROM Review r LEFT JOIN Users u ON r.CustomerID=u.UserID " +
+                    "WHERE r.MenuItemID=@id ORDER BY r.ReviewDate DESC",
+                    new SqlParameter("@id", itemId));
+            }
+            catch (SqlException)
+            {
+                // Return an empty, correctly shaped result so a review-query issue
+                // cannot prevent the photo, name, price and description from showing.
+                var empty = new DataTable();
+                empty.Columns.Add("Rating", typeof(int));
+                empty.Columns.Add("Comment", typeof(string));
+                empty.Columns.Add("ReviewDate", typeof(DateTime));
+                empty.Columns.Add("ReviewerName", typeof(string));
+                return empty;
+            }
+        }
+
+        public static DataTable GetReviewableItemsForOrder(int customerId, int orderId) =>
+            GetDataTable(
+                "SELECT DISTINCT m.ItemID, m.Name, m.Description, m.Price, ISNULL(m.ImagePath,'') AS ImagePath " +
+                "FROM Orders o JOIN OrderItems oi ON oi.OrderID=o.OrderID " +
+                "JOIN MenuItems m ON m.ItemID=oi.ItemID " +
+                "WHERE o.OrderID=@oid AND o.CustomerID=@cid AND o.Status IN ('Delivered','Collected','Served') " +
+                "AND NOT EXISTS (SELECT 1 FROM Review r WHERE r.OrderID=o.OrderID AND r.MenuItemID=oi.ItemID AND r.CustomerID=o.CustomerID) " +
+                "ORDER BY m.Name",
+                new SqlParameter("@oid", orderId), new SqlParameter("@cid", customerId));
+
+        public static DataTable GetEligibleReviewOrders(int customerId, int itemId) =>
+            GetDataTable(
+                "SELECT o.OrderID, CONVERT(NVARCHAR,o.CreatedAt,103) AS OrderDate " +
+                "FROM Orders o JOIN OrderItems oi ON oi.OrderID=o.OrderID " +
+                "WHERE o.CustomerID=@cid AND oi.ItemID=@itemId " +
+                "AND o.Status IN ('Delivered','Collected','Served') " +
+                "AND NOT EXISTS (SELECT 1 FROM Review r WHERE r.OrderID=o.OrderID " +
+                "AND r.MenuItemID=oi.ItemID AND r.CustomerID=o.CustomerID) " +
+                "GROUP BY o.OrderID,o.CreatedAt ORDER BY o.CreatedAt DESC",
+                new SqlParameter("@cid", customerId), new SqlParameter("@itemId", itemId));
+
+        public static bool CanCustomerReviewItem(int customerId, int orderId, int itemId) =>
+            Convert.ToInt32(ExecuteScalar(
+                "SELECT COUNT(*) FROM Orders o JOIN OrderItems oi ON oi.OrderID=o.OrderID " +
+                "WHERE o.OrderID=@oid AND o.CustomerID=@cid AND oi.ItemID=@itemId " +
+                "AND o.Status IN ('Delivered','Collected','Served') " +
+                "AND NOT EXISTS (SELECT 1 FROM Review r WHERE r.OrderID=o.OrderID " +
+                "AND r.MenuItemID=oi.ItemID AND r.CustomerID=o.CustomerID)",
+                new SqlParameter("@oid", orderId), new SqlParameter("@cid", customerId),
+                new SqlParameter("@itemId", itemId)) ?? 0) > 0;
+
+        public static void SubmitMenuItemReview(int customerId, int orderId, int itemId, int rating, string comment)
+        {
+            if (rating < 1 || rating > 5) throw new ArgumentOutOfRangeException(nameof(rating));
+            if (!CanCustomerReviewItem(customerId, orderId, itemId))
+                throw new InvalidOperationException("A review can only be submitted for an item in a completed order, once per order.");
+            ExecuteNonQuery(
+                "INSERT INTO Review (CustomerID,OrderID,MenuItemID,Rating,Comment,ReviewDate) " +
+                "VALUES (@cid,@oid,@itemId,@rating,@comment,GETDATE())",
+                new SqlParameter("@cid", customerId), new SqlParameter("@oid", orderId),
+                new SqlParameter("@itemId", itemId), new SqlParameter("@rating", rating),
+                new SqlParameter("@comment", (object)comment ?? DBNull.Value));
+            InvalidateMenuCache();
+        }
 
         // -- MENU MANAGEMENT (Manager CRUD) ------------------------------
         public static DataTable GetAllMenuItemsForManager() =>

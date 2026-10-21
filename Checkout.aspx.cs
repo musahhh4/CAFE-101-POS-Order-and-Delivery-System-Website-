@@ -44,11 +44,10 @@ namespace Cafe101Website
             var cart = Cart;
             rptSummary.DataSource = cart;
             rptSummary.DataBind();
-            decimal subtotal = cart.Sum(c => c.Subtotal);
-            decimal vat = Math.Round(subtotal * 0.15m, 2);
-            lblSubtotal.Text = subtotal.ToString("0.00");
-            lblVat.Text = vat.ToString("0.00");
-            lblTotal.Text = (subtotal + vat).ToString("0.00");
+            // South African pricing: menu prices already include 15% VAT,
+            // so the total is simply the sum of the item prices.
+            decimal total = cart.Sum(c => c.Subtotal);
+            lblTotal.Text = total.ToString("0.00");
         }
 
         protected void ddlFulfilment_Changed(object sender, EventArgs e)
@@ -100,9 +99,12 @@ namespace Cafe101Website
 
             try
             {
-                decimal subtotal = cart.Sum(c => c.Subtotal);
-                decimal vat = Math.Round(subtotal * 0.15m, 2);
-                decimal total = subtotal + vat;
+                // Prices are VAT-inclusive (South African way): nothing is added on top.
+                // The VAT column stores the VAT portion already contained in the total
+                // (15/115 of it) for record keeping only.
+                decimal total = cart.Sum(c => c.Subtotal);
+                decimal subtotal = total;
+                decimal vat = Math.Round(total * 15m / 115m, 2);
 
                 int? customerId = null;
                 if (Session["Role"] != null && Session["Role"].ToString() == "Customer")

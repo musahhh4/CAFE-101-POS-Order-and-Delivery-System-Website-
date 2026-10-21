@@ -49,7 +49,7 @@
                         </td>
                         <td>
                             <a runat="server" Visible='<%# (int)Eval("CanReview")==1 %>'
-                               href='<%# "../Feedback.aspx?id=" + Eval("OrderID") %>' title="Rate your order">Leave feedback</a>
+                               href='<%# "../OrderReview.aspx?id=" + Eval("OrderID") %>' title="Review items from this completed order">Review items</a>
                         </td>
                     </tr>
                 </ItemTemplate>

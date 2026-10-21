@@ -61,6 +61,8 @@
     <Content Include="Cart.aspx" />
     <Content Include="Checkout.aspx" />
     <Content Include="OrderConfirmation.aspx" />
+    <Content Include="ItemDetails.aspx" />
+    <Content Include="OrderReview.aspx" />
     <Content Include="TrackOrder.aspx" />
     <Content Include="Terms.aspx" />
     <Content Include="Privacy.aspx" />
@@ -71,13 +73,13 @@
     <Content Include="Login.aspx" />
     <Content Include="ForgotPassword.aspx" />
     <Content Include="ResetPassword.aspx" />
-    <Content Include="Account/CustomerDashboard.aspx" />
-    <Content Include="Account/DeliveryDashboard.aspx" />
-    <Content Include="Account/ManagerDashboard.aspx" />
-    <Content Include="Account/MenuManagement.aspx" />
-    <Content Include="Account/EmployeeManagement.aspx" />
-    <Content Include="Account/Reports.aspx" />
-    <Content Include="Account/Profile.aspx" />
+    <Content Include="Account\CustomerDashboard.aspx" />
+    <Content Include="Account\DeliveryDashboard.aspx" />
+    <Content Include="Account\ManagerDashboard.aspx" />
+    <Content Include="Account\MenuManagement.aspx" />
+    <Content Include="Account\EmployeeManagement.aspx" />
+    <Content Include="Account\Reports.aspx" />
+    <Content Include="Account\Profile.aspx" />
     <Content Include="StaffUseFES.aspx" />
     <Content Include="About.aspx" />
     <Content Include="FAQ.aspx" />
@@ -168,6 +170,20 @@
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="Code\PayFastService.cs" />
+    <Compile Include="OrderReview.aspx.cs">
+      <DependentUpon>OrderReview.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="OrderReview.aspx.designer.cs">
+      <DependentUpon>OrderReview.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ItemDetails.aspx.cs">
+      <DependentUpon>ItemDetails.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ItemDetails.aspx.designer.cs">
+      <DependentUpon>ItemDetails.aspx</DependentUpon>
+    </Compile>
     <Compile Include="TrackOrder.aspx.designer.cs">
       <DependentUpon>TrackOrder.aspx</DependentUpon>
     </Compile>
@@ -192,53 +208,53 @@
     <Compile Include="ResetPassword.aspx.designer.cs">
       <DependentUpon>ResetPassword.aspx</DependentUpon>
     </Compile>
-    <Compile Include="Account/CustomerDashboard.aspx.cs">
+    <Compile Include="Account\CustomerDashboard.aspx.cs">
       <DependentUpon>CustomerDashboard.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
-    <Compile Include="Account/CustomerDashboard.aspx.designer.cs">
+    <Compile Include="Account\CustomerDashboard.aspx.designer.cs">
       <DependentUpon>CustomerDashboard.aspx</DependentUpon>
     </Compile>
-    <Compile Include="Account/DeliveryDashboard.aspx.cs">
+    <Compile Include="Account\DeliveryDashboard.aspx.cs">
       <DependentUpon>DeliveryDashboard.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
-    <Compile Include="Account/DeliveryDashboard.aspx.designer.cs">
+    <Compile Include="Account\DeliveryDashboard.aspx.designer.cs">
       <DependentUpon>DeliveryDashboard.aspx</DependentUpon>
     </Compile>
-    <Compile Include="Account/ManagerDashboard.aspx.cs">
+    <Compile Include="Account\ManagerDashboard.aspx.cs">
       <DependentUpon>ManagerDashboard.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
-    <Compile Include="Account/ManagerDashboard.aspx.designer.cs">
+    <Compile Include="Account\ManagerDashboard.aspx.designer.cs">
       <DependentUpon>ManagerDashboard.aspx</DependentUpon>
     </Compile>
-    <Compile Include="Account/MenuManagement.aspx.cs">
+    <Compile Include="Account\MenuManagement.aspx.cs">
       <DependentUpon>MenuManagement.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
-    <Compile Include="Account/MenuManagement.aspx.designer.cs">
+    <Compile Include="Account\MenuManagement.aspx.designer.cs">
       <DependentUpon>MenuManagement.aspx</DependentUpon>
     </Compile>
-    <Compile Include="Account/EmployeeManagement.aspx.cs">
+    <Compile Include="Account\EmployeeManagement.aspx.cs">
       <DependentUpon>EmployeeManagement.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
-    <Compile Include="Account/EmployeeManagement.aspx.designer.cs">
+    <Compile Include="Account\EmployeeManagement.aspx.designer.cs">
       <DependentUpon>EmployeeManagement.aspx</DependentUpon>
     </Compile>
-    <Compile Include="Account/Reports.aspx.cs">
+    <Compile Include="Account\Reports.aspx.cs">
       <DependentUpon>Reports.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
-    <Compile Include="Account/Reports.aspx.designer.cs">
+    <Compile Include="Account\Reports.aspx.designer.cs">
       <DependentUpon>Reports.aspx</DependentUpon>
     </Compile>
-    <Compile Include="Account/Profile.aspx.cs">
+    <Compile Include="Account\Profile.aspx.cs">
       <DependentUpon>Profile.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
-    <Compile Include="Account/Profile.aspx.designer.cs">
+    <Compile Include="Account\Profile.aspx.designer.cs">
       <DependentUpon>Profile.aspx</DependentUpon>
     </Compile>
     <Compile Include="StaffUseFES.aspx.cs">
