@@ -7,6 +7,11 @@ namespace Cafe101Website
 {
     public partial class Checkout : System.Web.UI.Page
     {
+        const decimal DeliveryFee = 35.00m;
+
+        // R35 is added only when the customer chooses Delivery
+        decimal CurrentDeliveryFee => ddlFulfilment.SelectedValue == "Delivery" ? DeliveryFee : 0m;
+
         List<CartItem> Cart => Session["Cart"] as List<CartItem> ?? new List<CartItem>();
 
         protected void Page_Load(object sender, EventArgs e)
@@ -46,8 +51,11 @@ namespace Cafe101Website
             rptSummary.DataBind();
             // South African pricing: menu prices already include 15% VAT,
             // so the total is simply the sum of the item prices.
-            decimal total = cart.Sum(c => c.Subtotal);
-            lblTotal.Text = total.ToString("0.00");
+            decimal items = cart.Sum(c => c.Subtotal);
+            decimal fee = CurrentDeliveryFee;
+            lblItemsTotal.Text = items.ToString("0.00");
+            lblFee.Text = fee > 0 ? "R" + fee.ToString("0.00") : "R0.00 (collection)";
+            lblTotal.Text = (items + fee).ToString("0.00");
         }
 
         protected void ddlFulfilment_Changed(object sender, EventArgs e)
@@ -102,7 +110,9 @@ namespace Cafe101Website
                 // Prices are VAT-inclusive (South African way): nothing is added on top.
                 // The VAT column stores the VAT portion already contained in the total
                 // (15/115 of it) for record keeping only.
-                decimal total = cart.Sum(c => c.Subtotal);
+                // The R35 delivery fee (delivery orders only) is part of the total,
+                // so PayFast charges it too.
+                decimal total = cart.Sum(c => c.Subtotal) + CurrentDeliveryFee;
                 decimal subtotal = total;
                 decimal vat = Math.Round(total * 15m / 115m, 2);
 

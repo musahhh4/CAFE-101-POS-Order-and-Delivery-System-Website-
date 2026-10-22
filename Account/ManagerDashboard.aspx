@@ -75,31 +75,6 @@
     </section>
 
     <section class="section section-alt">
-        <h2 style="text-align:left;">Delivery queue</h2>
-        <p class="lede" style="text-align:left;margin-bottom:16px;">Orders ready for delivery or currently out &mdash; managed here or by delivery staff directly</p>
-        <table style="max-width:900px;">
-            <tr><th>Order #</th><th>Customer</th><th>Address</th><th>Total</th><th>Status</th><th>Action</th></tr>
-            <asp:Repeater ID="rptDelivery" runat="server" OnItemCommand="rptDelivery_ItemCommand">
-                <ItemTemplate>
-                    <tr>
-                        <td><%# Eval("OrderID") %></td>
-                        <td><%# Eval("CustomerName") %></td>
-                        <td><%# Eval("DeliveryAddress") %></td>
-                        <td>R<%# Eval("TotalAmount","{0:0.00}") %></td>
-                        <td><span class='badge badge-<%# Eval("Status").ToString().ToLower() %>'><%# Eval("Status") %></span></td>
-                        <td>
-                            <asp:LinkButton runat="server" CssClass="btn btn-primary"
-                                CommandName="Advance" CommandArgument='<%# Eval("OrderID") + "|" + Eval("Status") %>'
-                                Text='<%# (string)Eval("Status") == "Ready" ? "Out for delivery" : "Mark delivered" %>' />
-                        </td>
-                    </tr>
-                </ItemTemplate>
-            </asp:Repeater>
-        </table>
-        <asp:Label ID="lblDeliveryEmpty" runat="server" CssClass="empty-state" Text="No deliveries pending right now." Visible="false" />
-    </section>
-
-    <section class="section section-alt">
         <h2 style="text-align:left;">Collection queue</h2>
         <p class="lede" style="text-align:left;margin-bottom:16px;">Orders ready for collection at the counter</p>
         <table style="max-width:900px;">

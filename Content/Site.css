@@ -1402,6 +1402,17 @@ body, .card, .site-header, .site-footer, .form-card, table {
         animation: blink 1.6s ease-in-out infinite;
     }
 
+    .brand-live.closed {
+        color: #e07a6b;
+        background: rgba(224,122,107,.12);
+        border-color: rgba(224,122,107,.3);
+    }
+
+        .brand-live.closed .dot {
+            background: #e07a6b;
+            animation: none;
+        }
+
 @keyframes blink {
     0%,100% {
         opacity: 1;
@@ -2178,3 +2189,42 @@ body, .card, .site-header, .site-footer, .form-card, table {
         margin-left: 0
     }
 }
+
+/* -- Notification bell ------------------------------------ */
+.notif-menu {
+    position: relative;
+}
+
+.notif-btn {
+    background: none;
+    border: none;
+    color: inherit;
+    font-size: 18px;
+    cursor: pointer;
+    padding: 4px 6px;
+}
+
+.notif-panel {
+    min-width: 280px;
+    max-height: 360px;
+    overflow-y: auto;
+}
+
+.notif-item {
+    display: block;
+    padding: 8px 0;
+    font-size: 13px;
+    color: var(--text);
+    border-bottom: 1px solid var(--border);
+}
+
+    .notif-item small {
+        display: block;
+        color: var(--sub);
+        font-size: 11.5px;
+        font-weight: 400;
+    }
+
+    .notif-item.unread {
+        font-weight: 700;
+    }

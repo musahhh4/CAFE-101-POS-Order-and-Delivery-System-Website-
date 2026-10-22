@@ -39,7 +39,6 @@ namespace Cafe101Website.Account
             }
 
             BindKitchenQueue();
-            BindDeliveryQueue();
             BindCollectionQueue();
         }
 
@@ -57,23 +56,6 @@ namespace Cafe101Website.Account
                 Cafe101Website.Code.Logger.LogError("Account.ManagerDashboard.aspx.cs", ex);
                 lblKitchenEmpty.Visible = true;
                 lblKitchenEmpty.Text = "The kitchen queue is temporarily unavailable.";
-            }
-        }
-
-        void BindDeliveryQueue()
-        {
-            try
-            {
-                var dt = DatabaseHelper.GetDeliveryQueue();
-                rptDelivery.DataSource = dt;
-                rptDelivery.DataBind();
-                lblDeliveryEmpty.Visible = dt.Rows.Count == 0;
-            }
-            catch (Exception ex)
-            {
-                Cafe101Website.Code.Logger.LogError("Account.ManagerDashboard.aspx.cs", ex);
-                lblDeliveryEmpty.Visible = true;
-                lblDeliveryEmpty.Text = "The delivery queue is temporarily unavailable.";
             }
         }
 
@@ -109,21 +91,6 @@ namespace Cafe101Website.Account
             LoadDashboard();
         }
 
-        protected void rptDelivery_ItemCommand(object source, System.Web.UI.WebControls.RepeaterCommandEventArgs e)
-        {
-            if (e.CommandName != "Advance") return;
-            var parts = e.CommandArgument.ToString().Split('|');
-            int orderId = int.Parse(parts[0]);
-            string next = parts[1] == "Ready" ? "OutForDelivery" : "Delivered";
-            try
-            {
-                DatabaseHelper.AdvanceDeliveryStatus(orderId, next);
-                NotifyCustomer(orderId, next);
-            }
-            catch (Exception ex) { Cafe101Website.Code.Logger.LogError("Account.ManagerDashboard.aspx.cs", ex); }
-            LoadDashboard();
-        }
-
         protected void rptCollection_ItemCommand(object source, System.Web.UI.WebControls.RepeaterCommandEventArgs e)
         {
             if (e.CommandName != "Advance") return;
@@ -147,6 +114,8 @@ namespace Cafe101Website.Account
         {
             try
             {
+                DatabaseHelper.AddOrderNotification(orderId, "Order #" + orderId + " is " + FriendlyStatus(newStatus) + ".");
+
                 var order = DatabaseHelper.GetOrderForPayment(orderId);
                 if (order.Rows.Count == 0) return;
                 string email = order.Rows[0]["CustomerEmail"].ToString();

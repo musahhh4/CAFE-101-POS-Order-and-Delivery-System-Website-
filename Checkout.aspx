@@ -54,9 +54,12 @@
                     </ItemTemplate>
                 </asp:Repeater>
             </table>
-            <p style="text-align:right;">
+            <div style="text-align:right;margin-bottom:16px;">
+               <div>Items: R<asp:Label ID="lblItemsTotal" runat="server" /></div>
+               <div>Delivery fee: <asp:Label ID="lblFee" runat="server" /></div>
                <strong>Total: R<asp:Label ID="lblTotal" runat="server" /></strong><br/>
-               <small>All prices include VAT</small></p>
+               <small>All prices include VAT</small>
+            </div>
 
             <asp:Button ID="btnPlaceOrder" runat="server" Text="Place order" CssClass="btn btn-primary btn-full" OnClick="btnPlaceOrder_Click"
                 ToolTip="Submit your order for preparation &mdash; you can still cancel from My Orders before we start preparing it"

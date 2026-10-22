@@ -347,6 +347,29 @@ namespace Cafe101Website.Code
             ExecuteNonQuery("UPDATE Orders SET PaymentStatus='Paid' WHERE OrderID=@id AND PaymentStatus<>'Paid'",
                 new SqlParameter("@id", orderId));
 
+        // -- CUSTOMER NOTIFICATIONS ---------------------------------------
+        public static void AddOrderNotification(int orderId, string message) =>
+            ExecuteNonQuery(
+                "INSERT INTO Notifications (UserID, OrderID, Message) " +
+                "SELECT CustomerID, OrderID, @m FROM Orders WHERE OrderID=@id AND CustomerID IS NOT NULL",
+                new SqlParameter("@m", message), new SqlParameter("@id", orderId));
+
+        public static int GetUnreadNotificationCount(int userId) =>
+            Convert.ToInt32(ExecuteScalar(
+                "SELECT COUNT(*) FROM Notifications WHERE UserID=@u AND IsRead=0",
+                new SqlParameter("@u", userId)));
+
+        public static DataTable GetNotifications(int userId, int topN = 5) =>
+            GetDataTable(
+                "SELECT TOP (@n) NotificationID, OrderID, Message, IsRead, " +
+                "CONVERT(NVARCHAR,CreatedAt,103)+' '+CONVERT(NVARCHAR(5),CreatedAt,108) AS CreatedAt " +
+                "FROM Notifications WHERE UserID=@u ORDER BY CreatedAt DESC, NotificationID DESC",
+                new SqlParameter("@n", topN), new SqlParameter("@u", userId));
+
+        public static void MarkNotificationsRead(int userId) =>
+            ExecuteNonQuery("UPDATE Notifications SET IsRead=1 WHERE UserID=@u AND IsRead=0",
+                new SqlParameter("@u", userId));
+
         // -- PAYMENT METHOD DISTRIBUTION (Reports) -----------------------
         public static DataTable GetPaymentMethodDistribution(DateTime from, DateTime to) =>
             GetDataTable(

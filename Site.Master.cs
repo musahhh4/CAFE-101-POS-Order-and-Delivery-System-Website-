@@ -11,6 +11,8 @@ namespace Cafe101Website
         {
             string role = Session["Role"] as string;
 
+            SetOpenStatus();
+
             // Cart is a Customer-only concept - staff roles (Manager/Owner/
             // HeadChef/Cashier/DeliveryStaff) don't order food through the
             // site, so the Cart link is hidden for anyone logged in as staff.
@@ -25,6 +27,9 @@ namespace Cafe101Website
             }
 
             ApplyRoleBasedNav(role);
+
+            liNotif.Visible = role == "Customer";
+            if (role == "Customer") BindNotifications();
 
             if (role != null)
             {
@@ -117,6 +122,47 @@ namespace Cafe101Website
             var parts = fullName.Trim().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
             if (parts.Length == 1) return parts[0].Substring(0, 1).ToUpper();
             return (parts[0].Substring(0, 1) + parts[parts.Length - 1].Substring(0, 1)).ToUpper();
+        }
+
+        // Mon-Fri 07:00-17:00 (South African time), closed weekends - matches the Contact page
+        void SetOpenStatus()
+        {
+            DateTime now;
+            try { now = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("South Africa Standard Time")); }
+            catch { now = DateTime.Now; }
+
+            bool weekday = now.DayOfWeek != DayOfWeek.Saturday && now.DayOfWeek != DayOfWeek.Sunday;
+            bool open = weekday && now.TimeOfDay >= TimeSpan.FromHours(7) && now.TimeOfDay < TimeSpan.FromHours(17);
+
+            brandLiveText.InnerText = open ? "Open now" : "Closed";
+            if (!open) brandLive.Attributes["class"] = "brand-live closed";
+        }
+
+        void BindNotifications()
+        {
+            try
+            {
+                int uid = (int)Session["UserId"];
+                int unread = DatabaseHelper.GetUnreadNotificationCount(uid);
+                lblNotifCount.Visible = unread > 0;
+                lblNotifCount.Text = unread.ToString();
+
+                var dt = DatabaseHelper.GetNotifications(uid, 5);
+                rptNotifs.DataSource = dt;
+                rptNotifs.DataBind();
+                lblNotifEmpty.Visible = dt.Rows.Count == 0;
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError("Site.Master.BindNotifications", ex);
+                liNotif.Visible = false;
+            }
+        }
+
+        protected void lnkMarkRead_Click(object sender, EventArgs e)
+        {
+            DatabaseHelper.MarkNotificationsRead((int)Session["UserId"]);
+            BindNotifications();
         }
 
         protected void lnkLogout_Click(object sender, EventArgs e)

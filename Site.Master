@@ -41,7 +41,7 @@
                         <img src="/Content/Images/logo.png" alt="Caf&eacute;101 logo" class="brand-logo" />
                         <span class="brand-text">CAF&Eacute;<span>101</span></span>
                     </a>
-                    <span class="brand-live"><span class="dot"></span> Open now</span>
+                    <span id="brandLive" runat="server" class="brand-live"><span class="dot"></span> <span id="brandLiveText" runat="server">Open now</span></span>
                 </div>
 
                 <button type="button" class="nav-toggle" onclick="document.getElementById('navLinks').classList.toggle('open')">&#9776;</button>
@@ -68,6 +68,23 @@
                         <li id="liCartLink" runat="server"><a runat="server" href="~/Cart.aspx" class="cart-link" title="View cart">
                             &#128722; Cart<asp:Label ID="lblCartCount" runat="server" CssClass="cart-badge" Visible="false" />
                         </a></li>
+                        <li id="liNotif" runat="server" class="notif-menu" Visible="false">
+                            <button type="button" class="notif-btn" title="Notifications" onclick="document.getElementById('notifPanel').classList.toggle('open')">
+                                &#128276;<asp:Label ID="lblNotifCount" runat="server" CssClass="cart-badge" Visible="false" />
+                            </button>
+                            <div class="account-panel notif-panel" id="notifPanel">
+                                <div class="account-panel-name">Notifications</div>
+                                <asp:Repeater ID="rptNotifs" runat="server">
+                                    <ItemTemplate>
+                                        <a class='notif-item<%# (bool)Eval("IsRead") ? "" : " unread" %>' href='<%# ResolveUrl("~/TrackOrder.aspx?id=") + Eval("OrderID") %>'>
+                                            <%# Server.HtmlEncode(Eval("Message").ToString()) %><small><%# Eval("CreatedAt") %></small>
+                                        </a>
+                                    </ItemTemplate>
+                                </asp:Repeater>
+                                <asp:Label ID="lblNotifEmpty" runat="server" CssClass="empty-state" Text="No notifications yet." Visible="false" />
+                                <asp:LinkButton ID="lnkMarkRead" runat="server" OnClick="lnkMarkRead_Click" CssClass="account-panel-link">Mark all as read</asp:LinkButton>
+                            </div>
+                        </li>
                         <asp:PlaceHolder ID="phGuestLinks" runat="server">
                             <li><a class="nav-cta" runat="server" href="~/Login.aspx">Login</a></li>
                         </asp:PlaceHolder>
@@ -289,6 +306,14 @@
             if (!menu.contains(e.target)) panel.classList.remove('open');
         });
 
+        // Close the notifications panel when clicking anywhere outside it
+        document.addEventListener('click', function (e) {
+            var menu = document.querySelector('.notif-menu');
+            var panel = document.getElementById('notifPanel');
+            if (!menu || !panel || !panel.classList.contains('open')) return;
+            if (!menu.contains(e.target)) panel.classList.remove('open');
+        });
+
         // Soft click-ripple for buttons. Delegated (one listener, works for
         // buttons added later e.g. Repeater rows) and skips <input> elements
         // (asp:Button renders as <input type="submit">) since a void element
@@ -333,35 +358,59 @@
             var appRoot = '<%= ResolveUrl("~/") %>';
 
             var knowledgeBase = [
-                { keywords: ['menu', 'food', 'eat', 'meal', 'dish'],
-                  reply: 'You can browse our full menu, with live prices and availability, on the Menu page.',
-                  link: { text: 'View menu', url: appRoot + 'Menu.aspx' } },
-                { keywords: ['hour', 'open', 'time', 'close'],
-                  reply: 'We\'re open Monday to Friday, 07:00 to 17:00. Closed on weekends.' },
-                { keywords: ['deliver', 'delivery'],
-                  reply: 'Yes, we offer delivery around UKZN Westville campus. Choose "Delivery" at checkout and add your address.' },
-                { keywords: ['collect', 'collection', 'pickup', 'pick up'],
-                  reply: 'You can order ahead and collect at the counter. Choose "Collect on campus" at checkout.' },
-                { keywords: ['track', 'status', 'where is my order', 'order number'],
-                  reply: 'Sure - what\'s your order number? Just type the digits and I\'ll look it up.' },
-                { keywords: ['cancel'],
-                  reply: 'You can cancel an order from My Orders in your account, as long as the kitchen hasn\'t started preparing it yet.',
-                  link: { text: 'My orders', url: appRoot + 'Account/CustomerDashboard.aspx' } },
-                { keywords: ['pay', 'payment'],
-                  reply: 'We accept cash or card on collection, and an online payment preview option at checkout.' },
-                { keywords: ['contact', 'phone', 'email', 'call'],
-                  reply: 'You can reach us at cafe101@wst.com or 031 123 4567, or use the Contact page.',
-                  link: { text: 'Contact us', url: appRoot + 'Contact.aspx' } },
-                { keywords: ['register', 'sign up', 'account', 'login', 'log in'],
-                  reply: 'You need a customer account to place an order. Registering only takes a minute.',
-                  link: { text: 'Login / Register', url: appRoot + 'Login.aspx' } },
-                { keywords: ['feedback', 'review', 'rate', 'rating'],
-                  reply: 'After your order is delivered or collected, you can leave a rating and comment from My Orders.',
-                  link: { text: 'My orders', url: appRoot + 'Account/CustomerDashboard.aspx' } },
-                { keywords: ['unavailable', 'out of stock', 'sold out'],
-                  reply: 'Items that are out of stock are clearly marked "Unavailable" on the menu and can\'t be added to your cart.' },
-                { keywords: ['human', 'person', 'agent', 'staff member'],
-                  reply: 'For anything I can\'t help with, please contact us directly at cafe101@wst.com or 031 123 4567.' }
+                {
+                    keywords: ['menu', 'food', 'eat', 'meal', 'dish'],
+                    reply: 'You can browse our full menu, with live prices and availability, on the Menu page.',
+                    link: { text: 'View menu', url: appRoot + 'Menu.aspx' }
+                },
+                {
+                    keywords: ['hour', 'open', 'time', 'close'],
+                    reply: 'We\'re open Monday to Friday, 07:00 to 17:00. Closed on weekends.'
+                },
+                {
+                    keywords: ['deliver', 'delivery'],
+                    reply: 'Yes, we offer delivery around UKZN Westville campus. Choose "Delivery" at checkout and add your address.'
+                },
+                {
+                    keywords: ['collect', 'collection', 'pickup', 'pick up'],
+                    reply: 'You can order ahead and collect at the counter. Choose "Collect on campus" at checkout.'
+                },
+                {
+                    keywords: ['track', 'status', 'where is my order', 'order number'],
+                    reply: 'Sure - what\'s your order number? Just type the digits and I\'ll look it up.'
+                },
+                {
+                    keywords: ['cancel'],
+                    reply: 'You can cancel an order from My Orders in your account, as long as the kitchen hasn\'t started preparing it yet.',
+                    link: { text: 'My orders', url: appRoot + 'Account/CustomerDashboard.aspx' }
+                },
+                {
+                    keywords: ['pay', 'payment'],
+                    reply: 'We accept cash or card on collection, and an online payment preview option at checkout.'
+                },
+                {
+                    keywords: ['contact', 'phone', 'email', 'call'],
+                    reply: 'You can reach us at cafe101@wst.com or 031 123 4567, or use the Contact page.',
+                    link: { text: 'Contact us', url: appRoot + 'Contact.aspx' }
+                },
+                {
+                    keywords: ['register', 'sign up', 'account', 'login', 'log in'],
+                    reply: 'You need a customer account to place an order. Registering only takes a minute.',
+                    link: { text: 'Login / Register', url: appRoot + 'Login.aspx' }
+                },
+                {
+                    keywords: ['feedback', 'review', 'rate', 'rating'],
+                    reply: 'After your order is delivered or collected, you can leave a rating and comment from My Orders.',
+                    link: { text: 'My orders', url: appRoot + 'Account/CustomerDashboard.aspx' }
+                },
+                {
+                    keywords: ['unavailable', 'out of stock', 'sold out'],
+                    reply: 'Items that are out of stock are clearly marked "Unavailable" on the menu and can\'t be added to your cart.'
+                },
+                {
+                    keywords: ['human', 'person', 'agent', 'staff member'],
+                    reply: 'For anything I can\'t help with, please contact us directly at cafe101@wst.com or 031 123 4567.'
+                }
             ];
 
             var quickReplyDefs = [
