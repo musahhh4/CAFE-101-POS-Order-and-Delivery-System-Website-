@@ -96,7 +96,10 @@
                                 <div class="account-panel" id="accountPanel">
                                     <div class="account-panel-name"><asp:Label ID="lblFullName" runat="server" /></div>
                                     <div class="account-panel-meta"><asp:Label ID="lblRoleEmail" runat="server" /></div>
-                                    <asp:HyperLink ID="lnkDashboard" runat="server" CssClass="account-panel-link">My account</asp:HyperLink>
+                                    <%-- "My account" opens the profile page: details of the logged-in user, loaded from the Users table and editable --%>
+                                    <asp:HyperLink ID="lnkProfile" runat="server" NavigateUrl="~/Account/Profile.aspx" CssClass="account-panel-link">My account</asp:HyperLink>
+                                    <%-- Old dashboard link removed from the menu. Kept hidden (Visible="false") so Site.Master.cs, which may still reference lnkDashboard, keeps compiling. --%>
+                                    <asp:HyperLink ID="lnkDashboard" runat="server" Visible="false" CssClass="account-panel-link">My dashboard</asp:HyperLink>
                                     <asp:LinkButton ID="lnkLogout" runat="server" OnClick="lnkLogout_Click" CssClass="account-panel-link account-panel-logout">Logout</asp:LinkButton>
                                 </div>
                             </li>
