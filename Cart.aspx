@@ -6,6 +6,7 @@
         <asp:Label ID="lblStockNotice" runat="server" CssClass="alert alert-danger" Visible="false" style="display:block;max-width:720px;margin:0 auto 16px;" />
 
         <asp:Panel ID="pnlCart" runat="server">
+            <%= WelcomeBanner %>
             <table style="max-width:720px;margin:0 auto 20px;">
                 <tr><th>Item</th><th>Qty</th><th>Unit price</th><th>Subtotal</th><th></th></tr>
                 <asp:Repeater ID="rptCart" runat="server" OnItemCommand="rptCart_ItemCommand">
@@ -13,7 +14,7 @@
                         <tr>
                             <td><%# Eval("Name") %></td>
                             <td><%# Eval("Quantity") %></td>
-                            <td>R<%# Eval("Price", "{0:0.00}") %></td>
+                            <td><%# UnitPriceHtml(Eval("OriginalPrice"), Eval("Price"), Eval("Discounted")) %></td>
                             <td>R<%# Eval("Subtotal", "{0:0.00}") %></td>
                             <td><asp:LinkButton runat="server" CommandName="Remove" CommandArgument='<%# Eval("ItemID") %>'
                                     Text="Remove" style="color:var(--danger);" ToolTip="Remove this item from your cart"
@@ -24,6 +25,7 @@
             </table>
             <div style="max-width:720px;margin:0 auto;text-align:right;font-size:18px;font-weight:700;">
                 Total: R<asp:Label ID="lblTotal" runat="server" />
+                <div style="font-size:13px;font-weight:600;color:var(--success);"><%= SavingsText %></div>
             </div>
             <div style="max-width:720px;margin:20px auto;display:flex;gap:12px;justify-content:flex-end;">
                 <a class="btn btn-outline" href="Menu.aspx">Continue shopping</a>

@@ -5,6 +5,7 @@
     <section class="section reveal" style="padding-bottom:0;">
         <h2>Our menu</h2>
         <p class="lede">Prices in South African Rand &middot; updated live from our kitchen</p>
+        <%= WelcomeBanner %>
 
         <div class="cat-pills" id="catPills">
             <button type="button" class="cat-pill active" data-cat="">All</button>
@@ -37,7 +38,7 @@
                     <span class="cat-tag"><%# Eval("Category") %></span>
                     <h3><a class="item-title-link" href='<%# "ItemDetails.aspx?id=" + Eval("ItemID") %>'><%# Eval("Name") %></a></h3>
                     <p class="desc"><%# Eval("Description") %></p>
-                    <div class="price-rating-row"><div class="price">R<%# Eval("Price", "{0:0.00}") %></div><a class="item-rating" href='<%# "ItemDetails.aspx?id=" + Eval("ItemID") %>' aria-label="View item rating and reviews"><span class="stars"><%# RatingStars(Eval("AvgRating")) %></span> <span><%# Convert.ToDecimal(Eval("AvgRating")).ToString("0.0") %></span> <small>(<%# Eval("ReviewCount") %>)</small></a></div>
+                    <div class="price-rating-row"><div class="price"><%# PriceHtml(Eval("Price")) %></div><a class="item-rating" href='<%# "ItemDetails.aspx?id=" + Eval("ItemID") %>' aria-label="View item rating and reviews"><span class="stars"><%# RatingStars(Eval("AvgRating")) %></span> <span><%# Convert.ToDecimal(Eval("AvgRating")).ToString("0.0") %></span> <small>(<%# Eval("ReviewCount") %>)</small></a></div>
                     <a class="item-details-cta" href='<%# "ItemDetails.aspx?id=" + Eval("ItemID") %>'>Details &amp; reviews</a>
                     <%# (bool)Eval("IsAvailable") && (int)Eval("StockQty") > 0 ? "" : "<div class='badge badge-cancelled' style='margin-top:8px;'>Currently unavailable</div>" %>
                     <%# (bool)Eval("LowStock") && (bool)Eval("IsAvailable") ? "<div class='badge badge-lowstock' style='margin-top:8px;'>Only a few left</div>" : "" %>

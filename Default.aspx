@@ -1,6 +1,7 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="Default.aspx.cs" Inherits="Cafe101Website.Default" %>
 <asp:Content ContentPlaceHolderID="TitleContent" runat="server">Home</asp:Content>
 <asp:Content ContentPlaceHolderID="MainContent" runat="server">
+    <%= WelcomeBanner %>
 
     <section class="hero hero-split">
         <div class="hero-content">
@@ -11,6 +12,7 @@
             <div class="hero-ctas">
                 <a class="btn btn-primary btn-pulse" href="Menu.aspx">Order now &rarr;</a>
                 <a class="btn btn-outline" href="Menu.aspx">View menu</a>
+                <a id="lnkOrderHistory" runat="server" class="btn btn-outline" href="~/OrderHistory.aspx" visible="false">&#128220; My order history</a>
             </div>
             <div class="hero-stats">
                 <div class="stat"><b>07:00&ndash;17:00</b><span>Mon&ndash;Fri</span></div>

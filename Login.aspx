@@ -14,7 +14,7 @@
                 <p class="lede" style="margin-bottom:20px;">Sign in to continue your Caf&eacute;101 journey</p>
                 <asp:Label ID="lblLoginError" runat="server" CssClass="alert alert-danger" Visible="false" style="display:block;" />
                 <asp:Label ID="lblRegisteredSuccess" runat="server" CssClass="alert alert-success" Visible="false" style="display:block;"
-                    Text="Your account has been created! Sign in below to start ordering." />
+                    Text="Your account has been created! Sign in to see your welcome discount on everything - it lasts 2 days." />
                 <div class="field">
                     <label>Email address</label>
                     <asp:TextBox ID="txtEmail" runat="server" TextMode="Email" placeholder="Enter your email" />

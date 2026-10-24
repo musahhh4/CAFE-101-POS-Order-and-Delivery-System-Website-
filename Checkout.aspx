@@ -46,6 +46,7 @@
                 <asp:TextBox ID="txtSpecial" runat="server" TextMode="MultiLine" Rows="2" placeholder="e.g. no onions, extra napkins" MaxLength="500" />
             </div>
 
+            <%= WelcomeBanner %>
             <table style="margin-bottom:16px;">
                 <tr><th>Item</th><th>Qty</th><th>Subtotal</th></tr>
                 <asp:Repeater ID="rptSummary" runat="server">
@@ -54,12 +55,10 @@
                     </ItemTemplate>
                 </asp:Repeater>
             </table>
-            <div style="text-align:right;margin-bottom:16px;">
-               <div>Items: R<asp:Label ID="lblItemsTotal" runat="server" /></div>
-               <div>Delivery fee: <asp:Label ID="lblFee" runat="server" /></div>
+            <p style="text-align:right;">
                <strong>Total: R<asp:Label ID="lblTotal" runat="server" /></strong><br/>
-               <small>All prices include VAT</small>
-            </div>
+               <span style="font-size:13px;font-weight:600;color:var(--success);"><%= SavingsText %></span><br/>
+               <small>All prices include VAT</small></p>
 
             <asp:Button ID="btnPlaceOrder" runat="server" Text="Place order" CssClass="btn btn-primary btn-full" OnClick="btnPlaceOrder_Click"
                 ToolTip="Submit your order for preparation &mdash; you can still cancel from My Orders before we start preparing it"

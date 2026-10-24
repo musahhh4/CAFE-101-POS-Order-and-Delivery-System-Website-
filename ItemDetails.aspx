@@ -1,6 +1,45 @@
-﻿<%@ Page Title="" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="ItemDetails.aspx.cs" Inherits="Cafe101Website.ItemDetails" %>
+<%@ Page Title="" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="ItemDetails.aspx.cs" Inherits="Cafe101Website.ItemDetails" %>
 <asp:Content ContentPlaceHolderID="TitleContent" runat="server">Menu item details</asp:Content>
+
+
+
 <asp:Content ContentPlaceHolderID="MainContent" runat="server">
+<script type="text/javascript">
+(function () {
+  function setupReviewStars() {
+    var list = document.querySelector('.star-choice');
+    if (!list) return;
+    var inputs = Array.prototype.slice.call(list.querySelectorAll('input[type="radio"]'));
+    var labels = Array.prototype.slice.call(list.querySelectorAll('label'));
+    function ratingForLabel(label) {
+      var id = label.htmlFor || label.getAttribute('for');
+      var input = id ? document.getElementById(id) : null;
+      if (!input) {
+        var parent = label.parentNode;
+        input = parent && parent.querySelector ? parent.querySelector('input[type="radio"]') : null;
+      }
+      return input;
+    }
+    function paint() {
+      var selected = 0;
+      inputs.forEach(function (input) { if (input.checked) selected = parseInt(input.value, 10) || 0; });
+      labels.forEach(function (label) {
+        var input = ratingForLabel(label);
+        var value = input ? parseInt(input.value, 10) || 0 : 0;
+        label.classList.toggle('selected-star', value > 0 && value <= selected);
+      });
+    }
+    inputs.forEach(function (input) { input.addEventListener('change', paint); });
+    labels.forEach(function (label) { label.addEventListener('click', function () { window.setTimeout(paint, 0); }); });
+    list.addEventListener('click', function () { window.setTimeout(paint, 0); });
+    paint();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setupReviewStars);
+  else setupReviewStars();
+})();
+</script>
+
+
     <section class="section item-detail-section">
         <a href="Menu.aspx" class="back-link">&larr; Back to menu</a>
         <asp:Label ID="lblPageError" runat="server" CssClass="alert alert-danger" Visible="false" />
@@ -31,7 +70,7 @@
                 <asp:Panel ID="pnlReviewForm" runat="server" Visible="false">
                     <asp:Label ID="lblReviewError" runat="server" CssClass="alert alert-danger" Visible="false" />
                     <div class="field"><label for="ddlReviewOrder">Completed order</label><asp:DropDownList ID="ddlReviewOrder" runat="server" /></div>
-                    <div class="field"><label>Choose a rating</label><asp:RadioButtonList ID="rblRating" runat="server" RepeatDirection="Horizontal" RepeatLayout="Flow" CssClass="star-choice"><asp:ListItem Text="★" Value="1" /><asp:ListItem Text="★" Value="2" /><asp:ListItem Text="★" Value="3" /><asp:ListItem Text="★" Value="4" /><asp:ListItem Text="★" Value="5" Selected="True" /></asp:RadioButtonList><span class="field-hint">1 = poor, 5 = excellent</span></div>
+                    <div class="field"><label>Choose a rating</label><asp:RadioButtonList ID="rblRating" runat="server" RepeatDirection="Horizontal" RepeatLayout="Flow" CssClass="star-choice"><asp:ListItem Text="★" Value="1" /><asp:ListItem Text="★" Value="2" /><asp:ListItem Text="★" Value="3" /><asp:ListItem Text="★" Value="4" /><asp:ListItem Text="★" Value="5" /></asp:RadioButtonList><span class="field-hint">1 = poor, 5 = excellent</span></div>
                     <div class="field"><label for="txtReviewComment">Comment (optional)</label><asp:TextBox ID="txtReviewComment" runat="server" TextMode="MultiLine" Rows="4" MaxLength="500" placeholder="What did you think of this item?" /></div>
                     <asp:Button ID="btnSubmitReview" runat="server" Text="Submit review" CssClass="btn btn-primary" OnClick="btnSubmitReview_Click" />
                 </asp:Panel>

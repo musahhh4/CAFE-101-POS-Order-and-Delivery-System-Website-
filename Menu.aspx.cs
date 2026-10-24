@@ -8,8 +8,22 @@ namespace Cafe101Website
 {
     public partial class Menu : System.Web.UI.Page
     {
+        // Welcome offer for a newly registered customer (null for everyone else)
+        WelcomeOffer _offer;
+        protected string WelcomeBanner => _offer == null ? "" : _offer.BannerHtml;
+
+        // Shows "was / now" prices while the welcome offer is active, plain price otherwise
+        protected string PriceHtml(object price)
+        {
+            decimal p = Convert.ToDecimal(price);
+            if (_offer == null) return "R" + p.ToString("0.00");
+            return "<s style=\"color:var(--sub);font-size:.8em;\">R" + p.ToString("0.00") + "</s> R" +
+                   WelcomeDiscount.Apply(p, _offer.Percent).ToString("0.00");
+        }
+
         protected void Page_Load(object sender, EventArgs e)
         {
+            _offer = WelcomeDiscount.ForSession(Session);
             // NOTE: these must run on every request, not just !IsPostBack \u2014
             // Repeater controls rebuild their child items from DataBind()
             // each time, and that has to happen BEFORE ASP.NET can route a

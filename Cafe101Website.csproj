@@ -55,13 +55,17 @@
     <Reference Include="Microsoft.CSharp" />
   </ItemGroup>
   <ItemGroup>
-    <Content Include="Default.aspx" />
-    <Content Include="Contact.aspx" />
-    <Content Include="Menu.aspx" />
+    <Content Include="Account\ManagerDashboard.aspx" />
     <Content Include="Cart.aspx" />
     <Content Include="Checkout.aspx" />
-    <Content Include="OrderConfirmation.aspx" />
+    <Content Include="Content\Site.css" />
+    <Content Include="Contact.aspx" />
+    <Content Include="Default.aspx" />
     <Content Include="ItemDetails.aspx" />
+    <Content Include="Login.aspx" />
+    <Content Include="Menu.aspx" />
+    <Content Include="OrderConfirmation.aspx" />
+    <Content Include="OrderHistory.aspx" />
     <Content Include="OrderReview.aspx" />
     <Content Include="TrackOrder.aspx" />
     <Content Include="Terms.aspx" />
@@ -70,12 +74,10 @@
     <Content Include="PaymentReturn.aspx" />
     <Content Include="PaymentCancel.aspx" />
     <Content Include="PayFastNotify.ashx" />
-    <Content Include="Login.aspx" />
     <Content Include="ForgotPassword.aspx" />
     <Content Include="ResetPassword.aspx" />
     <Content Include="Account\CustomerDashboard.aspx" />
     <Content Include="Account\DeliveryDashboard.aspx" />
-    <Content Include="Account\ManagerDashboard.aspx" />
     <Content Include="Account\MenuManagement.aspx" />
     <Content Include="Account\EmployeeManagement.aspx" />
     <Content Include="Account\Reports.aspx" />
@@ -86,9 +88,7 @@
     <Content Include="AccessDenied.aspx" />
     <Content Include="Assistant.ashx" />
     <Content Include="Feedback.aspx" />
-    <Content Include="Site.Master" />
     <Content Include="Web.config" />
-    <Content Include="Content\Site.css" />
     <Content Include="Global.asax">
       <SubType>Code</SubType>
     </Content>
@@ -97,27 +97,12 @@
     <Content Include="Content\Images\logo.png" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="Code\ReportsData.cs" />
-    <Compile Include="Default.aspx.cs">
-      <DependentUpon>Default.aspx</DependentUpon>
+    <Compile Include="Account\ManagerDashboard.aspx.cs">
+      <DependentUpon>ManagerDashboard.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
-    <Compile Include="Default.aspx.designer.cs">
-      <DependentUpon>Default.aspx</DependentUpon>
-    </Compile>
-    <Compile Include="Contact.aspx.cs">
-      <DependentUpon>Contact.aspx</DependentUpon>
-      <SubType>ASPXCodeBehind</SubType>
-    </Compile>
-    <Compile Include="Contact.aspx.designer.cs">
-      <DependentUpon>Contact.aspx</DependentUpon>
-    </Compile>
-    <Compile Include="Menu.aspx.cs">
-      <DependentUpon>Menu.aspx</DependentUpon>
-      <SubType>ASPXCodeBehind</SubType>
-    </Compile>
-    <Compile Include="Menu.aspx.designer.cs">
-      <DependentUpon>Menu.aspx</DependentUpon>
+    <Compile Include="Account\ManagerDashboard.aspx.designer.cs">
+      <DependentUpon>ManagerDashboard.aspx</DependentUpon>
     </Compile>
     <Compile Include="Cart.aspx.cs">
       <DependentUpon>Cart.aspx</DependentUpon>
@@ -133,12 +118,71 @@
     <Compile Include="Checkout.aspx.designer.cs">
       <DependentUpon>Checkout.aspx</DependentUpon>
     </Compile>
+    <Compile Include="Code\DatabaseHelper.cs" />
+    <Compile Include="Code\ReportsData.cs" />
+    <Compile Include="Code\WelcomeDiscount.cs" />
+    <Compile Include="Contact.aspx.cs">
+      <DependentUpon>Contact.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Contact.aspx.designer.cs">
+      <DependentUpon>Contact.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Default.aspx.cs">
+      <DependentUpon>Default.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Default.aspx.designer.cs">
+      <DependentUpon>Default.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ItemDetails.aspx.cs">
+      <DependentUpon>ItemDetails.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ItemDetails.aspx.designer.cs">
+      <DependentUpon>ItemDetails.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Login.aspx.cs">
+      <DependentUpon>Login.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Login.aspx.designer.cs">
+      <DependentUpon>Login.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Menu.aspx.cs">
+      <DependentUpon>Menu.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Menu.aspx.designer.cs">
+      <DependentUpon>Menu.aspx</DependentUpon>
+    </Compile>
     <Compile Include="OrderConfirmation.aspx.cs">
       <DependentUpon>OrderConfirmation.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="OrderConfirmation.aspx.designer.cs">
       <DependentUpon>OrderConfirmation.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="OrderHistory.aspx.cs">
+      <DependentUpon>OrderHistory.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="OrderHistory.aspx.designer.cs">
+      <DependentUpon>OrderHistory.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="OrderReview.aspx.cs">
+      <DependentUpon>OrderReview.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="OrderReview.aspx.designer.cs">
+      <DependentUpon>OrderReview.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Site.Master.cs">
+      <DependentUpon>Site.Master</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Site.Master.designer.cs">
+      <DependentUpon>Site.Master</DependentUpon>
     </Compile>
     <Compile Include="TrackOrder.aspx.cs">
       <DependentUpon>TrackOrder.aspx</DependentUpon>
@@ -171,29 +215,8 @@
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="Code\PayFastService.cs" />
-    <Compile Include="OrderReview.aspx.cs">
-      <DependentUpon>OrderReview.aspx</DependentUpon>
-      <SubType>ASPXCodeBehind</SubType>
-    </Compile>
-    <Compile Include="OrderReview.aspx.designer.cs">
-      <DependentUpon>OrderReview.aspx</DependentUpon>
-    </Compile>
-    <Compile Include="ItemDetails.aspx.cs">
-      <DependentUpon>ItemDetails.aspx</DependentUpon>
-      <SubType>ASPXCodeBehind</SubType>
-    </Compile>
-    <Compile Include="ItemDetails.aspx.designer.cs">
-      <DependentUpon>ItemDetails.aspx</DependentUpon>
-    </Compile>
     <Compile Include="TrackOrder.aspx.designer.cs">
       <DependentUpon>TrackOrder.aspx</DependentUpon>
-    </Compile>
-    <Compile Include="Login.aspx.cs">
-      <DependentUpon>Login.aspx</DependentUpon>
-      <SubType>ASPXCodeBehind</SubType>
-    </Compile>
-    <Compile Include="Login.aspx.designer.cs">
-      <DependentUpon>Login.aspx</DependentUpon>
     </Compile>
     <Compile Include="ForgotPassword.aspx.cs">
       <DependentUpon>ForgotPassword.aspx</DependentUpon>
@@ -222,13 +245,6 @@
     </Compile>
     <Compile Include="Account\DeliveryDashboard.aspx.designer.cs">
       <DependentUpon>DeliveryDashboard.aspx</DependentUpon>
-    </Compile>
-    <Compile Include="Account\ManagerDashboard.aspx.cs">
-      <DependentUpon>ManagerDashboard.aspx</DependentUpon>
-      <SubType>ASPXCodeBehind</SubType>
-    </Compile>
-    <Compile Include="Account\ManagerDashboard.aspx.designer.cs">
-      <DependentUpon>ManagerDashboard.aspx</DependentUpon>
     </Compile>
     <Compile Include="Account\MenuManagement.aspx.cs">
       <DependentUpon>MenuManagement.aspx</DependentUpon>
@@ -277,17 +293,9 @@
       <DependentUpon>AccessDenied.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
-    <Compile Include="Site.Master.cs">
-      <DependentUpon>Site.Master</DependentUpon>
-      <SubType>ASPXCodeBehind</SubType>
-    </Compile>
-    <Compile Include="Site.Master.designer.cs">
-      <DependentUpon>Site.Master</DependentUpon>
-    </Compile>
     <Compile Include="Global.asax.cs">
       <DependentUpon>Global.asax</DependentUpon>
     </Compile>
-    <Compile Include="Code\DatabaseHelper.cs" />
     <Compile Include="Code\CartItem.cs" />
     <Compile Include="Code\AccessControl.cs" />
     <Compile Include="Code\Logger.cs" />
@@ -300,6 +308,9 @@
       <DependentUpon>Feedback.aspx</DependentUpon>
     </Compile>
     <Compile Include="Properties\AssemblyInfo.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Site.Master" />
   </ItemGroup>
   <PropertyGroup>
     <VisualStudioVersion Condition="'$(VisualStudioVersion)' == ''">10.0</VisualStudioVersion>

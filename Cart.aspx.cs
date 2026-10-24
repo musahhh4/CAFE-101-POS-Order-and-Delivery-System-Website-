@@ -7,6 +7,16 @@ namespace Cafe101Website
 {
     public partial class Cart : System.Web.UI.Page
     {
+        protected string WelcomeBanner = "";
+        protected string SavingsText = "";
+
+        protected string UnitPriceHtml(object original, object price, object discounted)
+        {
+            string now = "R" + Convert.ToDecimal(price).ToString("0.00");
+            if (!Convert.ToBoolean(discounted)) return now;
+            return "<s style=\"color:var(--sub);\">R" + Convert.ToDecimal(original).ToString("0.00") + "</s> " + now;
+        }
+
         protected void Page_Load(object sender, EventArgs e)
         {
             // Reset first, before the postback event (ItemCommand) below has
@@ -42,11 +52,19 @@ namespace Cafe101Website
             }
             Session["Cart"] = cart;
 
+            // Welcome offer (new customers, first 2 days). Discounted prices are
+            // calculated for display only - the session cart keeps real menu prices.
+            var offer = WelcomeDiscount.ForSession(Session);
+            var lines = WelcomeDiscount.PriceLines(cart, offer?.Percent ?? 0);
+            WelcomeBanner = offer == null ? "" : offer.BannerHtml;
+            decimal saved = lines.Sum(l => (l.OriginalPrice - l.Price) * l.Quantity);
+            SavingsText = saved > 0 ? "You save R" + saved.ToString("0.00") + " with your welcome offer" : "";
+
             pnlCart.Visible = true;
             pnlEmpty.Visible = false;
-            rptCart.DataSource = cart;
+            rptCart.DataSource = lines;
             rptCart.DataBind();
-            lblTotal.Text = cart.Sum(c => c.Subtotal).ToString("0.00");
+            lblTotal.Text = lines.Sum(l => l.Subtotal).ToString("0.00");
         }
 
         protected void rptCart_ItemCommand(object source, System.Web.UI.WebControls.RepeaterCommandEventArgs e)

@@ -5,8 +5,16 @@ namespace Cafe101Website
 {
     public partial class Default : System.Web.UI.Page
     {
+        protected string WelcomeBanner = "";
+
         protected void Page_Load(object sender, EventArgs e)
         {
+            var offer = WelcomeDiscount.ForSession(Session);
+            if (offer != null) WelcomeBanner = offer.BannerHtml;
+
+            // "My order history" button is only for logged-in customers
+            lnkOrderHistory.Visible = (Session["Role"] as string) == "Customer";
+
             if (!IsPostBack)
             {
                 try

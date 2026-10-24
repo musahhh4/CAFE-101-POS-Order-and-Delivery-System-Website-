@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Data;
 using System.Data.SqlClient;
 using System.Text;
@@ -255,8 +255,8 @@ namespace Cafe101Website.Code
             string ratedSql = "SELECT m.ItemID, c.Name AS Category, m.Name, m.Description, m.Price, " +
                 "m.StockQty, m.MinStockQty, m.IsAvailable, ISNULL(m.ImagePath,'') AS ImagePath, " +
                 "CAST(CASE WHEN m.StockQty <= m.MinStockQty THEN 1 ELSE 0 END AS BIT) AS LowStock, " +
-                "CAST(ISNULL((SELECT AVG(CAST(r.Rating AS DECIMAL(5,2))) FROM Review r WHERE r.MenuItemID=m.ItemID),0) AS DECIMAL(5,2)) AS AvgRating, " +
-                "(SELECT COUNT(*) FROM Review r WHERE r.MenuItemID=m.ItemID) AS ReviewCount " + filters + " ORDER BY c.Name, m.Name";
+                "CAST(ISNULL((SELECT AVG(CAST(r.Rating AS DECIMAL(5,2))) FROM Review r WHERE r.ItemID=m.ItemID),0) AS DECIMAL(5,2)) AS AvgRating, " +
+                "(SELECT COUNT(*) FROM Review r WHERE r.ItemID=m.ItemID) AS ReviewCount " + filters + " ORDER BY c.Name, m.Name";
             try { return GetDataTable(ratedSql, ps.ToArray()); }
             catch (SqlException)
             {
@@ -276,8 +276,8 @@ namespace Cafe101Website.Code
                 {
                     return GetDataTable(
                         "SELECT TOP(@n) m.ItemID, m.Name, m.Description, m.Price, c.Name AS Category, ISNULL(m.ImagePath,'') AS ImagePath, " +
-                        "CAST(ISNULL((SELECT AVG(CAST(r.Rating AS DECIMAL(5,2))) FROM Review r WHERE r.MenuItemID=m.ItemID),0) AS DECIMAL(5,2)) AS AvgRating, " +
-                        "(SELECT COUNT(*) FROM Review r WHERE r.MenuItemID=m.ItemID) AS ReviewCount " +
+                        "CAST(ISNULL((SELECT AVG(CAST(r.Rating AS DECIMAL(5,2))) FROM Review r WHERE r.ItemID=m.ItemID),0) AS DECIMAL(5,2)) AS AvgRating, " +
+                        "(SELECT COUNT(*) FROM Review r WHERE r.ItemID=m.ItemID) AS ReviewCount " +
                         "FROM MenuItems m JOIN Categories c ON m.CategoryID=c.CategoryID " +
                         "WHERE m.IsAvailable=1 AND m.StockQty>0 ORDER BY m.Price DESC", new SqlParameter("@n", topN));
                 }
@@ -347,29 +347,6 @@ namespace Cafe101Website.Code
             ExecuteNonQuery("UPDATE Orders SET PaymentStatus='Paid' WHERE OrderID=@id AND PaymentStatus<>'Paid'",
                 new SqlParameter("@id", orderId));
 
-        // -- CUSTOMER NOTIFICATIONS ---------------------------------------
-        public static void AddOrderNotification(int orderId, string message) =>
-            ExecuteNonQuery(
-                "INSERT INTO Notifications (UserID, OrderID, Message) " +
-                "SELECT CustomerID, OrderID, @m FROM Orders WHERE OrderID=@id AND CustomerID IS NOT NULL",
-                new SqlParameter("@m", message), new SqlParameter("@id", orderId));
-
-        public static int GetUnreadNotificationCount(int userId) =>
-            Convert.ToInt32(ExecuteScalar(
-                "SELECT COUNT(*) FROM Notifications WHERE UserID=@u AND IsRead=0",
-                new SqlParameter("@u", userId)));
-
-        public static DataTable GetNotifications(int userId, int topN = 5) =>
-            GetDataTable(
-                "SELECT TOP (@n) NotificationID, OrderID, Message, IsRead, " +
-                "CONVERT(NVARCHAR,CreatedAt,103)+' '+CONVERT(NVARCHAR(5),CreatedAt,108) AS CreatedAt " +
-                "FROM Notifications WHERE UserID=@u ORDER BY CreatedAt DESC, NotificationID DESC",
-                new SqlParameter("@n", topN), new SqlParameter("@u", userId));
-
-        public static void MarkNotificationsRead(int userId) =>
-            ExecuteNonQuery("UPDATE Notifications SET IsRead=1 WHERE UserID=@u AND IsRead=0",
-                new SqlParameter("@u", userId));
-
         // -- PAYMENT METHOD DISTRIBUTION (Reports) -----------------------
         public static DataTable GetPaymentMethodDistribution(DateTime from, DateTime to) =>
             GetDataTable(
@@ -416,6 +393,14 @@ namespace Cafe101Website.Code
             GetDataTable("SELECT ItemName, Quantity, UnitPrice, Subtotal FROM OrderItems WHERE OrderID=@id",
                 new SqlParameter("@id", orderId));
 
+        // Order History: line items for one order, with the line total
+        // calculated here (Quantity x UnitPrice) rather than read from a column.
+        public static DataTable GetOrderHistoryItems(int orderId) =>
+            GetDataTable(
+                "SELECT ItemName, Quantity, UnitPrice, (Quantity * UnitPrice) AS LineTotal " +
+                "FROM OrderItems WHERE OrderID=@id",
+                new SqlParameter("@id", orderId));
+
         public static DataTable GetCustomerProfile(int customerId) =>
             GetDataTable("SELECT FirstName,LastName,Email,Phone,Address FROM Users WHERE UserID=@id",
                 new SqlParameter("@id", customerId));
@@ -428,17 +413,20 @@ namespace Cafe101Website.Code
                 new SqlParameter("@id", customerId));
 
         // \u2500\u2500 CUSTOMER ORDER HISTORY \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
-        public static DataTable GetOrdersForCustomer(int customerId) =>
-            GetDataTable(
+        public static DataTable GetOrdersForCustomer(int customerId)
+        {
+            string itemColumn = GetReviewItemColumn();
+            return GetDataTable(
                 "SELECT o.OrderID, o.OrderType, o.Status, o.TotalAmount, " +
                 "CONVERT(NVARCHAR,o.CreatedAt,103)+' '+CONVERT(NVARCHAR(5),o.CreatedAt,108) AS OrderTime, " +
                 "CASE WHEN o.Status='Pending' THEN 1 ELSE 0 END AS CanCancel, " +
-                "CASE WHEN o.Status IN ('Delivered','Collected','Served') " +
+                "CASE WHEN o.Status IN ('Served','Delivered') " +
                 " AND EXISTS (SELECT 1 FROM OrderItems oi WHERE oi.OrderID=o.OrderID " +
-                " AND NOT EXISTS (SELECT 1 FROM Review r WHERE r.OrderID=o.OrderID AND r.MenuItemID=oi.ItemID AND r.CustomerID=o.CustomerID)) " +
+                " AND NOT EXISTS (SELECT 1 FROM Review r WHERE r.OrderID=o.OrderID AND r." + itemColumn + "=oi.ItemID AND r.CustomerID=o.CustomerID)) " +
                 " THEN 1 ELSE 0 END AS CanReview " +
                 "FROM Orders o WHERE o.CustomerID=@cid ORDER BY o.CreatedAt DESC",
                 new SqlParameter("@cid", customerId));
+        }
 
         // \u2500\u2500 KITCHEN QUEUE (web mirror of FES HeadChef view) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
         public static DataTable GetKitchenQueue() =>
@@ -596,94 +584,85 @@ namespace Cafe101Website.Code
                 "ORDER BY TimesOrdered DESC",
                 new SqlParameter("@n", topN), new SqlParameter("@cid", customerId));
 
+        // The project has used both ItemID and MenuItemID in Review-table versions.
+        // Detect the actual installed column so review reads/writes target the existing schema.
+        private static string GetReviewItemColumn()
+        {
+            object column = ExecuteScalar(
+                "SELECT CASE WHEN COL_LENGTH('dbo.Review','MenuItemID') IS NOT NULL THEN 'MenuItemID' " +
+                "WHEN COL_LENGTH('dbo.Review','ItemID') IS NOT NULL THEN 'ItemID' ELSE NULL END");
+            string name = Convert.ToString(column);
+            if (name != "ItemID" && name != "MenuItemID")
+                throw new InvalidOperationException("The Review table must contain either ItemID or MenuItemID.");
+            return name;
+        }
+
         // -- ITEM REVIEWS (only customers who completed an order can review) --
         public static DataTable GetMenuItemDetails(int itemId)
         {
-            // Keep item details available even if the optional Review schema is
-            // missing or differs on a local database. The menu uses the same fallback.
-            try
-            {
-                return GetDataTable(
-                    "SELECT m.ItemID, m.Name, m.Description, m.Price, c.Name AS Category, " +
-                    "ISNULL(m.ImagePath,'') AS ImagePath, m.IsAvailable, m.StockQty, " +
-                    "CAST(ISNULL((SELECT AVG(CAST(r.Rating AS DECIMAL(5,2))) FROM Review r WHERE r.MenuItemID=m.ItemID),0) AS DECIMAL(5,2)) AS AvgRating, " +
-                    "(SELECT COUNT(*) FROM Review r WHERE r.MenuItemID=m.ItemID) AS ReviewCount " +
-                    "FROM MenuItems m JOIN Categories c ON m.CategoryID=c.CategoryID WHERE m.ItemID=@id",
-                    new SqlParameter("@id", itemId));
-            }
-            catch (SqlException)
-            {
-                return GetDataTable(
-                    "SELECT m.ItemID, m.Name, m.Description, m.Price, c.Name AS Category, " +
-                    "ISNULL(m.ImagePath,'') AS ImagePath, m.IsAvailable, m.StockQty, " +
-                    "CAST(0 AS DECIMAL(5,2)) AS AvgRating, CAST(0 AS INT) AS ReviewCount " +
-                    "FROM MenuItems m JOIN Categories c ON m.CategoryID=c.CategoryID WHERE m.ItemID=@id",
-                    new SqlParameter("@id", itemId));
-            }
+            string itemColumn = GetReviewItemColumn();
+            return GetDataTable(
+                "SELECT m.ItemID, m.Name, m.Description, m.Price, c.Name AS Category, " +
+                "ISNULL(m.ImagePath,'') AS ImagePath, m.IsAvailable, m.StockQty, " +
+                "CAST(ISNULL((SELECT AVG(CAST(r.Rating AS DECIMAL(5,2))) FROM Review r WHERE r." + itemColumn + "=m.ItemID),0) AS DECIMAL(5,2)) AS AvgRating, " +
+                "(SELECT COUNT(*) FROM Review r WHERE r." + itemColumn + "=m.ItemID) AS ReviewCount " +
+                "FROM MenuItems m JOIN Categories c ON m.CategoryID=c.CategoryID WHERE m.ItemID=@id",
+                new SqlParameter("@id", itemId));
         }
 
         public static DataTable GetReviewsForMenuItem(int itemId)
         {
-            try
-            {
-                return GetDataTable(
-                    "SELECT r.Rating, ISNULL(r.Comment,'') AS Comment, r.ReviewDate, " +
-                    "ISNULL(u.FirstName,'Cafe101 customer') AS ReviewerName " +
-                    "FROM Review r LEFT JOIN Users u ON r.CustomerID=u.UserID " +
-                    "WHERE r.MenuItemID=@id ORDER BY r.ReviewDate DESC",
-                    new SqlParameter("@id", itemId));
-            }
-            catch (SqlException)
-            {
-                // Return an empty, correctly shaped result so a review-query issue
-                // cannot prevent the photo, name, price and description from showing.
-                var empty = new DataTable();
-                empty.Columns.Add("Rating", typeof(int));
-                empty.Columns.Add("Comment", typeof(string));
-                empty.Columns.Add("ReviewDate", typeof(DateTime));
-                empty.Columns.Add("ReviewerName", typeof(string));
-                return empty;
-            }
+            string itemColumn = GetReviewItemColumn();
+            return GetDataTable(
+                "SELECT r.Rating, ISNULL(r.Comment,'') AS Comment, r.ReviewDate, " +
+                "ISNULL(u.FirstName,'Cafe101 customer') AS ReviewerName " +
+                "FROM Review r LEFT JOIN Users u ON r.CustomerID=u.UserID " +
+                "WHERE r." + itemColumn + "=@id ORDER BY r.ReviewDate DESC",
+                new SqlParameter("@id", itemId));
         }
 
-        public static DataTable GetReviewableItemsForOrder(int customerId, int orderId) =>
-            GetDataTable(
+        public static DataTable GetReviewableItemsForOrder(int customerId, int orderId)
+        {
+            string itemColumn = GetReviewItemColumn();
+            return GetDataTable(
                 "SELECT DISTINCT m.ItemID, m.Name, m.Description, m.Price, ISNULL(m.ImagePath,'') AS ImagePath " +
                 "FROM Orders o JOIN OrderItems oi ON oi.OrderID=o.OrderID " +
                 "JOIN MenuItems m ON m.ItemID=oi.ItemID " +
-                "WHERE o.OrderID=@oid AND o.CustomerID=@cid AND o.Status IN ('Delivered','Collected','Served') " +
-                "AND NOT EXISTS (SELECT 1 FROM Review r WHERE r.OrderID=o.OrderID AND r.MenuItemID=oi.ItemID AND r.CustomerID=o.CustomerID) " +
-                "ORDER BY m.Name",
-                new SqlParameter("@oid", orderId), new SqlParameter("@cid", customerId));
+                "WHERE o.OrderID=@oid AND o.CustomerID=@cid AND o.Status IN ('Served','Delivered') " +
+                "AND NOT EXISTS (SELECT 1 FROM Review r WHERE r.OrderID=o.OrderID AND r." + itemColumn + "=oi.ItemID AND r.CustomerID=o.CustomerID) " +
+                "ORDER BY m.Name", new SqlParameter("@oid", orderId), new SqlParameter("@cid", customerId));
+        }
 
-        public static DataTable GetEligibleReviewOrders(int customerId, int itemId) =>
-            GetDataTable(
+        public static DataTable GetEligibleReviewOrders(int customerId, int itemId)
+        {
+            string itemColumn = GetReviewItemColumn();
+            return GetDataTable(
                 "SELECT o.OrderID, CONVERT(NVARCHAR,o.CreatedAt,103) AS OrderDate " +
                 "FROM Orders o JOIN OrderItems oi ON oi.OrderID=o.OrderID " +
-                "WHERE o.CustomerID=@cid AND oi.ItemID=@itemId " +
-                "AND o.Status IN ('Delivered','Collected','Served') " +
-                "AND NOT EXISTS (SELECT 1 FROM Review r WHERE r.OrderID=o.OrderID " +
-                "AND r.MenuItemID=oi.ItemID AND r.CustomerID=o.CustomerID) " +
+                "WHERE o.CustomerID=@cid AND oi.ItemID=@itemId AND o.Status IN ('Served','Delivered') " +
+                "AND NOT EXISTS (SELECT 1 FROM Review r WHERE r.OrderID=o.OrderID AND r." + itemColumn + "=oi.ItemID AND r.CustomerID=o.CustomerID) " +
                 "GROUP BY o.OrderID,o.CreatedAt ORDER BY o.CreatedAt DESC",
                 new SqlParameter("@cid", customerId), new SqlParameter("@itemId", itemId));
+        }
 
-        public static bool CanCustomerReviewItem(int customerId, int orderId, int itemId) =>
-            Convert.ToInt32(ExecuteScalar(
+        public static bool CanCustomerReviewItem(int customerId, int orderId, int itemId)
+        {
+            string itemColumn = GetReviewItemColumn();
+            return Convert.ToInt32(ExecuteScalar(
                 "SELECT COUNT(*) FROM Orders o JOIN OrderItems oi ON oi.OrderID=o.OrderID " +
-                "WHERE o.OrderID=@oid AND o.CustomerID=@cid AND oi.ItemID=@itemId " +
-                "AND o.Status IN ('Delivered','Collected','Served') " +
-                "AND NOT EXISTS (SELECT 1 FROM Review r WHERE r.OrderID=o.OrderID " +
-                "AND r.MenuItemID=oi.ItemID AND r.CustomerID=o.CustomerID)",
-                new SqlParameter("@oid", orderId), new SqlParameter("@cid", customerId),
-                new SqlParameter("@itemId", itemId)) ?? 0) > 0;
+                "WHERE o.OrderID=@oid AND o.CustomerID=@cid AND oi.ItemID=@itemId AND o.Status IN ('Served','Delivered') " +
+                "AND NOT EXISTS (SELECT 1 FROM Review r WHERE r.OrderID=o.OrderID AND r." + itemColumn + "=oi.ItemID AND r.CustomerID=o.CustomerID)",
+                new SqlParameter("@oid", orderId), new SqlParameter("@cid", customerId), new SqlParameter("@itemId", itemId)) ?? 0) > 0;
+        }
 
         public static void SubmitMenuItemReview(int customerId, int orderId, int itemId, int rating, string comment)
         {
             if (rating < 1 || rating > 5) throw new ArgumentOutOfRangeException(nameof(rating));
             if (!CanCustomerReviewItem(customerId, orderId, itemId))
                 throw new InvalidOperationException("A review can only be submitted for an item in a completed order, once per order.");
+            string itemColumn = GetReviewItemColumn();
             ExecuteNonQuery(
-                "INSERT INTO Review (CustomerID,OrderID,MenuItemID,Rating,Comment,ReviewDate) " +
+                "INSERT INTO Review (CustomerID,OrderID," + itemColumn + ",Rating,Comment,ReviewDate) " +
                 "VALUES (@cid,@oid,@itemId,@rating,@comment,GETDATE())",
                 new SqlParameter("@cid", customerId), new SqlParameter("@oid", orderId),
                 new SqlParameter("@itemId", itemId), new SqlParameter("@rating", rating),
