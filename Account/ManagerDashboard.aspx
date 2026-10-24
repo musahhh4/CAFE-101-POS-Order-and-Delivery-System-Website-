@@ -24,7 +24,7 @@
         <h2 style="text-align:left;">Kitchen queue</h2>
         <p class="lede" style="text-align:left;margin-bottom:16px;">Orders waiting to be prepared, oldest first</p>
         <table style="max-width:900px;">
-            <tr><th>Order #</th><th>Customer</th><th>Type</th><th>Status</th><th>Notes</th><th>Waiting</th><th>Action</th></tr>
+            <tr><th>Order #</th><th>Customer</th><th>Type</th><th>Status</th><th>Notes</th><th>Waiting / due</th><th>Action</th></tr>
             <asp:Repeater ID="rptKitchen" runat="server" OnItemCommand="rptKitchen_ItemCommand">
                 <ItemTemplate>
                     <tr>
@@ -33,7 +33,7 @@
                         <td><%# Eval("OrderType") %></td>
                         <td><span class='badge badge-<%# Eval("Status").ToString().ToLower() %>'><%# Eval("Status") %></span></td>
                         <td><%# string.IsNullOrEmpty(Eval("SpecialInstructions").ToString()) ? "&mdash;" : Eval("SpecialInstructions") %></td>
-                        <td><%# Eval("MinutesAgo") %> min</td>
+                        <td><%# Eval("WaitingText") %></td>
                         <td>
                             <asp:LinkButton runat="server" CssClass="btn btn-primary"
                                 CommandName="Advance" CommandArgument='<%# Eval("OrderID") + "|" + Eval("Status") %>'
@@ -78,13 +78,14 @@
         <h2 style="text-align:left;">Collection queue</h2>
         <p class="lede" style="text-align:left;margin-bottom:16px;">Orders ready for collection at the counter</p>
         <table style="max-width:900px;">
-            <tr><th>Order #</th><th>Customer</th><th>Total</th><th>Status</th><th>Action</th></tr>
+            <tr><th>Order #</th><th>Customer</th><th>Total</th><th>Due</th><th>Status</th><th>Action</th></tr>
             <asp:Repeater ID="rptCollection" runat="server" OnItemCommand="rptCollection_ItemCommand">
                 <ItemTemplate>
                     <tr>
                         <td><%# Eval("OrderID") %></td>
                         <td><%# Eval("CustomerName") %></td>
                         <td>R<%# Eval("TotalAmount","{0:0.00}") %></td>
+                        <td><%# Eval("DueText") %></td>
                         <td><span class='badge badge-<%# Eval("Status").ToString().ToLower() %>'><%# Eval("Status") %></span></td>
                         <td>
                             <asp:LinkButton runat="server" CssClass="btn btn-primary"

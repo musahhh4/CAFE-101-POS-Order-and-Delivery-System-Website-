@@ -6,6 +6,14 @@
         <h2>Our menu</h2>
         <p class="lede">Prices in South African Rand &middot; updated live from our kitchen</p>
 
+        <div class="plan-banner">
+            <span class="plan-icon">&#9200;</span>
+            <div>
+                <strong>Plan ahead &mdash; order for later</strong><br />
+                <span class="plan-sub">Add your food to the cart, then pick a collection or delivery time at checkout &mdash; up to 7 days ahead (Mon&ndash;Fri).</span>
+            </div>
+        </div>
+
         <div class="cat-pills" id="catPills">
             <button type="button" class="cat-pill active" data-cat="">All</button>
             <asp:Repeater ID="rptCategoryPills" runat="server">

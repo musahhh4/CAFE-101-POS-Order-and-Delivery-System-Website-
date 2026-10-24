@@ -1,73 +1,30 @@
-using System;
-using Cafe101Website.Code;
+<%@ Page Title="" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="DeliveryDashboard.aspx.cs" Inherits="Cafe101Website.Account.DeliveryDashboard" %>
+<asp:Content ContentPlaceHolderID="TitleContent" runat="server">Deliveries</asp:Content>
+<asp:Content ContentPlaceHolderID="MainContent" runat="server">
+    <section class="section">
+        <h2>Delivery queue</h2>
+        <p class="lede">Orders ready for delivery or currently out</p>
 
-namespace Cafe101Website.Account
-{
-    public partial class DeliveryDashboard : System.Web.UI.Page
-    {
-        protected void Page_Load(object sender, EventArgs e)
-        {
-            if (!AccessControl.Require(this, "DeliveryStaff", "Manager", "Owner")) return;
-            // Must rebind every request \u2014 see the note in Menu.aspx.cs for why.
-            BindQueue();
-        }
-
-        void BindQueue()
-        {
-            try
-            {
-                var dt = DatabaseHelper.GetDeliveryQueue();
-                rptQueue.DataSource = dt;
-                rptQueue.DataBind();
-                lblEmpty.Visible = dt.Rows.Count == 0;
-            }
-            catch (Exception ex)
-            {
-                Cafe101Website.Code.Logger.LogError("Account.DeliveryDashboard.aspx.cs", ex);
-                lblEmpty.Visible = true;
-                lblEmpty.Text = "The delivery queue is temporarily unavailable.";
-            }
-        }
-
-        protected void rptQueue_ItemCommand(object source, System.Web.UI.WebControls.RepeaterCommandEventArgs e)
-        {
-            if (e.CommandName != "Advance") return;
-            var parts = e.CommandArgument.ToString().Split('|');
-            int orderId = int.Parse(parts[0]);
-            string currentStatus = parts[1];
-
-            string next = currentStatus == "Ready" ? "OutForDelivery" : "Delivered";
-
-            try
-            {
-                DatabaseHelper.AdvanceDeliveryStatus(orderId, next);
-                NotifyCustomer(orderId, next);
-            }
-            catch (Exception ex) { Cafe101Website.Code.Logger.LogError("Account.DeliveryDashboard.aspx.cs", ex); }
-
-            BindQueue();
-        }
-
-        // Same best-effort notification as ManagerDashboard's delivery
-        // queue - kept as a small local copy rather than a shared static
-        // helper, since both dashboards already independently duplicate
-        // their own status-transition logic this way.
-        static void NotifyCustomer(int orderId, string newStatus)
-        {
-            try
-            {
-                DatabaseHelper.AddOrderNotification(orderId, "Order #" + orderId + " is " + (newStatus == "OutForDelivery" ? "out for delivery" : "delivered") + ".");
-
-                var order = DatabaseHelper.GetOrderForPayment(orderId);
-                if (order.Rows.Count == 0) return;
-                string email = order.Rows[0]["CustomerEmail"].ToString();
-                string name = order.Rows[0]["CustomerName"].ToString();
-                if (string.IsNullOrWhiteSpace(email)) return;
-
-                string friendly = newStatus == "OutForDelivery" ? "out for delivery" : "delivered";
-                EmailService.SendOrderStatusEmail(email, name, orderId, friendly);
-            }
-            catch (Exception ex) { Logger.LogError("Account.DeliveryDashboard.NotifyCustomer", ex); }
-        }
-    }
-}
+        <table style="max-width:900px;margin:0 auto;">
+            <tr><th>Order #</th><th>Customer</th><th>Address</th><th>Total</th><th>Due</th><th>Status</th><th>Action</th></tr>
+            <asp:Repeater ID="rptQueue" runat="server" OnItemCommand="rptQueue_ItemCommand">
+                <ItemTemplate>
+                    <tr>
+                        <td><%# Eval("OrderID") %></td>
+                        <td><%# Eval("CustomerName") %></td>
+                        <td><%# Eval("DeliveryAddress") %></td>
+                        <td>R<%# Eval("TotalAmount","{0:0.00}") %></td>
+                        <td><%# Eval("DueText") %></td>
+                        <td><span class='badge badge-<%# Eval("Status").ToString().ToLower() %>'><%# Eval("Status") %></span></td>
+                        <td>
+                            <asp:LinkButton runat="server" CssClass="btn btn-primary"
+                                CommandName="Advance" CommandArgument='<%# Eval("OrderID") + "|" + Eval("Status") %>'
+                                Text='<%# (string)Eval("Status") == "Ready" ? "Out for delivery" : "Mark delivered" %>' />
+                        </td>
+                    </tr>
+                </ItemTemplate>
+            </asp:Repeater>
+        </table>
+        <asp:Label ID="lblEmpty" runat="server" CssClass="empty-state" Text="No deliveries pending right now." Visible="false" />
+    </section>
+</asp:Content>

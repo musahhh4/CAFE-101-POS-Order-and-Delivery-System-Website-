@@ -177,6 +177,24 @@ namespace Cafe101Website
         protected global::System.Web.UI.WebControls.LinkButton lnkMarkRead;
 
         /// <summary>
+        /// liMailbox control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl liMailbox;
+
+        /// <summary>
+        /// lblMailCount control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblMailCount;
+
+        /// <summary>
         /// phGuestLinks control.
         /// </summary>
         /// <remarks>

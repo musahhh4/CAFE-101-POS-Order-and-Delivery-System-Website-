@@ -2228,3 +2228,167 @@ body, .card, .site-header, .site-footer, .form-card, table {
     .notif-item.unread {
         font-weight: 700;
     }
+
+/* -- Manager mailbox ---------------------------------------- */
+a.notif-btn {
+    text-decoration: none;
+    display: inline-block;
+}
+
+.mail-item {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+}
+
+    .mail-item.unread {
+        border-left: 4px solid #d4a85a;
+    }
+
+.mail-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: baseline;
+}
+
+.mail-subject {
+    font-weight: 600;
+}
+
+.mail-item.unread .mail-subject {
+    font-weight: 800;
+}
+
+.mail-time {
+    color: var(--sub);
+    font-size: 12.5px;
+}
+
+.mail-body {
+    white-space: pre-line;
+    margin: 8px 0;
+    font-size: 14px;
+}
+
+.mail-tag {
+    display: inline-block;
+    font-size: 11px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    color: var(--sub);
+    margin-right: 8px;
+}
+
+.mail-actions {
+    display: flex;
+    gap: 14px;
+    font-size: 13px;
+}
+
+/* -- Schedule-for-later visibility ---------------------------- */
+.plan-banner {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    max-width: 1160px;
+    margin: 0 auto 20px;
+    padding: 14px 18px;
+    border: 1.5px solid #d4a85a;
+    border-radius: 14px;
+    background: rgba(212,168,90,.12);
+    text-align: left;
+}
+
+    .plan-banner .plan-icon {
+        font-size: 28px;
+        line-height: 1;
+    }
+
+    .plan-banner strong {
+        color: #d4a85a;
+        font-size: 16px;
+    }
+
+    .plan-banner .plan-sub {
+        color: var(--sub);
+        font-size: 13.5px;
+    }
+
+    .plan-banner .btn {
+        margin-left: auto;
+        white-space: nowrap;
+    }
+
+.btn-schedule {
+    border: 1.5px solid #d4a85a;
+    color: #d4a85a;
+    background: transparent;
+}
+
+    .btn-schedule:hover {
+        background: #d4a85a;
+        color: #1b1308;
+    }
+
+/* Checkout: "As soon as possible" / "Schedule for later" as two big cards */
+.when-choice {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+    .when-choice br {
+        display: none;
+    }
+
+    .when-choice input {
+        position: absolute;
+        opacity: 0;
+        width: 0;
+        height: 0;
+        padding: 0;
+    }
+
+    .when-choice label {
+        display: block;
+        margin: 0;
+        padding: 16px 12px;
+        text-align: center;
+        font-weight: 600;
+        cursor: pointer;
+        border: 1.5px solid var(--border);
+        border-radius: 12px;
+        transition: border-color .15s, background .15s;
+    }
+
+        .when-choice label:hover {
+            border-color: #d4a85a;
+        }
+
+    .when-choice input:checked + label {
+        border-color: #d4a85a;
+        background: rgba(212,168,90,.15);
+        color: #d4a85a;
+    }
+
+    .when-choice input[value="ASAP"] + label::before {
+        content: "\26A1  ";
+    }
+
+    .when-choice input[value="Later"] + label::before {
+        content: "\23F0  ";
+    }
+
+.schedule-box {
+    border: 1.5px dashed #d4a85a;
+    border-radius: 12px;
+    padding: 14px;
+}
