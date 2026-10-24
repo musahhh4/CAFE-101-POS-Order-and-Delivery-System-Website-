@@ -311,7 +311,7 @@ namespace Cafe101Website.Code
         // \u2500\u2500 ONLINE ORDERS (guest order-ahead + registered customer) \u2500\u2500\u2500
         public static int CreateOnlineOrder(string customerName, int? customerId, string orderType,
             string deliveryAddress, string paymentMethod, decimal subtotal, decimal vat, decimal total,
-            string specialInstructions = null, DateTime? scheduledFor = null)
+            string specialInstructions = null)
         {
             // Every new order starts Unpaid, regardless of method. Cash/Card
             // settle at handover (unchanged). "Online Payment" used to be
@@ -321,11 +321,10 @@ namespace Cafe101Website.Code
             // (see PaymentReturn.aspx / PayFastNotify.ashx).
             return Convert.ToInt32(ExecuteScalar(
                 "INSERT INTO Orders (CustomerName,CustomerID,OrderType,DeliveryAddress,PaymentMethod," +
-                "PaymentStatus,Subtotal,VAT,TotalAmount,Status,SpecialInstructions,ScheduledFor) " +
+                "PaymentStatus,Subtotal,VAT,TotalAmount,Status,SpecialInstructions) " +
                 "OUTPUT INSERTED.OrderID " +
-                "VALUES (@cn,@cid,@ot,@da,@pm,'Unpaid',@sub,@vat,@tot,'Pending',@si,@sf)",
+                "VALUES (@cn,@cid,@ot,@da,@pm,'Unpaid',@sub,@vat,@tot,'Pending',@si)",
                 new SqlParameter("@si", (object)specialInstructions ?? DBNull.Value),
-                new SqlParameter("@sf", SqlDbType.DateTime) { Value = (object)scheduledFor ?? DBNull.Value },
                 new SqlParameter("@cn", customerName),
                 new SqlParameter("@cid", customerId.HasValue ? (object)customerId.Value : DBNull.Value),
                 new SqlParameter("@ot", orderType),
@@ -371,46 +370,6 @@ namespace Cafe101Website.Code
             ExecuteNonQuery("UPDATE Notifications SET IsRead=1 WHERE UserID=@u AND IsRead=0",
                 new SqlParameter("@u", userId));
 
-        // South African time - the cafe's clock, whatever time zone the server runs in.
-        public static DateTime SouthAfricaNow()
-        {
-            try { return TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("South Africa Standard Time")); }
-            catch { return DateTime.Now; }
-        }
-
-        // -- MANAGER MAILBOX ----------------------------------------------
-        // One shared inbox for all managers/owners. Posting never throws, so a
-        // mailbox problem can never break a customer's order or review.
-        public static void PostManagerMail(string category, string subject, string body, string relatedUrl = null)
-        {
-            try
-            {
-                if (subject != null && subject.Length > 150) subject = subject.Substring(0, 150);
-                if (body != null && body.Length > 1000) body = body.Substring(0, 1000);
-                ExecuteNonQuery(
-                    "INSERT INTO ManagerMailbox (Category, Subject, Body, RelatedUrl) VALUES (@c,@s,@b,@u)",
-                    new SqlParameter("@c", category), new SqlParameter("@s", subject),
-                    new SqlParameter("@b", body), new SqlParameter("@u", (object)relatedUrl ?? DBNull.Value));
-            }
-            catch (Exception ex) { Logger.LogError("DatabaseHelper.PostManagerMail", ex); }
-        }
-
-        public static int GetUnreadManagerMailCount() =>
-            Convert.ToInt32(ExecuteScalar("SELECT COUNT(*) FROM ManagerMailbox WHERE IsRead=0"));
-
-        public static DataTable GetManagerMail(string category) =>
-            GetDataTable(
-                "SELECT TOP 200 MessageID, Category, Subject, Body, RelatedUrl, IsRead, " +
-                "CONVERT(NVARCHAR,CreatedAt,103)+' '+CONVERT(NVARCHAR(5),CreatedAt,108) AS CreatedText " +
-                "FROM ManagerMailbox WHERE (@c='' OR Category=@c) ORDER BY CreatedAt DESC, MessageID DESC",
-                new SqlParameter("@c", category ?? ""));
-
-        public static void MarkManagerMailRead(int messageId) =>
-            ExecuteNonQuery("UPDATE ManagerMailbox SET IsRead=1 WHERE MessageID=@id", new SqlParameter("@id", messageId));
-
-        public static void MarkAllManagerMailRead() =>
-            ExecuteNonQuery("UPDATE ManagerMailbox SET IsRead=1 WHERE IsRead=0");
-
         // -- PAYMENT METHOD DISTRIBUTION (Reports) -----------------------
         public static DataTable GetPaymentMethodDistribution(DateTime from, DateTime to) =>
             GetDataTable(
@@ -449,8 +408,7 @@ namespace Cafe101Website.Code
         public static DataTable GetOrderStatus(int orderId) =>
             GetDataTable(
                 "SELECT OrderID, CustomerName, OrderType, Status, TotalAmount, " +
-                "CONVERT(NVARCHAR,CreatedAt,103)+' '+CONVERT(NVARCHAR(5),CreatedAt,108) AS OrderTime, " +
-                "CASE WHEN ScheduledFor IS NULL THEN NULL ELSE CONVERT(NVARCHAR,ScheduledFor,103)+' '+CONVERT(NVARCHAR(5),ScheduledFor,108) END AS ScheduledText " +
+                "CONVERT(NVARCHAR,CreatedAt,103)+' '+CONVERT(NVARCHAR(5),CreatedAt,108) AS OrderTime " +
                 "FROM Orders WHERE OrderID=@id",
                 new SqlParameter("@id", orderId));
 
@@ -473,8 +431,7 @@ namespace Cafe101Website.Code
         public static DataTable GetOrdersForCustomer(int customerId) =>
             GetDataTable(
                 "SELECT o.OrderID, o.OrderType, o.Status, o.TotalAmount, " +
-                "CONVERT(NVARCHAR,o.CreatedAt,103)+' '+CONVERT(NVARCHAR(5),o.CreatedAt,108) + " +
-                "CASE WHEN o.ScheduledFor IS NULL THEN '' ELSE ' (scheduled for '+CONVERT(NVARCHAR(5),o.ScheduledFor,103)+' '+CONVERT(NVARCHAR(5),o.ScheduledFor,108)+')' END AS OrderTime, " +
+                "CONVERT(NVARCHAR,o.CreatedAt,103)+' '+CONVERT(NVARCHAR(5),o.CreatedAt,108) AS OrderTime, " +
                 "CASE WHEN o.Status='Pending' THEN 1 ELSE 0 END AS CanCancel, " +
                 "CASE WHEN o.Status IN ('Delivered','Collected','Served') " +
                 " AND EXISTS (SELECT 1 FROM OrderItems oi WHERE oi.OrderID=o.OrderID " +
@@ -484,20 +441,11 @@ namespace Cafe101Website.Code
                 new SqlParameter("@cid", customerId));
 
         // \u2500\u2500 KITCHEN QUEUE (web mirror of FES HeadChef view) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
-        // Scheduled orders only appear in the kitchen queue once they are due
-        // within KitchenLeadMinutes (so tomorrow's orders don't clutter today's queue).
-        public const int KitchenLeadMinutes = 60;
-
         public static DataTable GetKitchenQueue() =>
             GetDataTable(
                 "SELECT OrderID, CustomerName, OrderType, Status, ISNULL(SpecialInstructions,'') AS SpecialInstructions, " +
-                "DATEDIFF(MINUTE,CreatedAt,GETDATE()) AS MinutesAgo, " +
-                "CASE WHEN ScheduledFor IS NULL THEN CAST(DATEDIFF(MINUTE,CreatedAt,GETDATE()) AS NVARCHAR(10))+' min' " +
-                "ELSE 'Due '+CONVERT(NVARCHAR(5),ScheduledFor,108)+' ('+CONVERT(NVARCHAR(5),ScheduledFor,103)+')' END AS WaitingText " +
-                "FROM Orders WHERE Status IN ('Pending','Preparing') " +
-                "AND (ScheduledFor IS NULL OR Status='Preparing' OR ScheduledFor <= @horizon) " +
-                "ORDER BY ISNULL(ScheduledFor, CreatedAt) ASC",
-                new SqlParameter("@horizon", SqlDbType.DateTime) { Value = SouthAfricaNow().AddMinutes(KitchenLeadMinutes) });
+                "DATEDIFF(MINUTE,CreatedAt,GETDATE()) AS MinutesAgo " +
+                "FROM Orders WHERE Status IN ('Pending','Preparing') ORDER BY CreatedAt ASC");
 
         public static void AdvanceKitchenStatus(int orderId, string newStatus) =>
             ExecuteNonQuery("UPDATE Orders SET Status=@s,UpdatedAt=GETDATE() WHERE OrderID=@id",
@@ -506,9 +454,8 @@ namespace Cafe101Website.Code
         // \u2500\u2500 DELIVERY QUEUE \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
         public static DataTable GetDeliveryQueue() =>
             GetDataTable(
-                "SELECT OrderID, CustomerName, ISNULL(DeliveryAddress,'') AS DeliveryAddress, Status, TotalAmount, " +
-                "CASE WHEN ScheduledFor IS NULL THEN 'ASAP' ELSE CONVERT(NVARCHAR(5),ScheduledFor,108)+' ('+CONVERT(NVARCHAR(5),ScheduledFor,103)+')' END AS DueText " +
-                "FROM Orders WHERE OrderType='Delivery' AND Status IN ('Ready','OutForDelivery') ORDER BY ISNULL(ScheduledFor, CreatedAt) ASC");
+                "SELECT OrderID, CustomerName, ISNULL(DeliveryAddress,'') AS DeliveryAddress, Status, TotalAmount " +
+                "FROM Orders WHERE OrderType='Delivery' AND Status IN ('Ready','OutForDelivery') ORDER BY CreatedAt ASC");
 
         public static void AdvanceDeliveryStatus(int orderId, string newStatus) =>
             ExecuteNonQuery("UPDATE Orders SET Status=@s,UpdatedAt=GETDATE() WHERE OrderID=@id",
@@ -524,9 +471,8 @@ namespace Cafe101Website.Code
         // review for it. This mirrors the delivery queue for OrderType='Collection'.
         public static DataTable GetCollectionQueue() =>
             GetDataTable(
-                "SELECT OrderID, CustomerName, Status, TotalAmount, " +
-                "CASE WHEN ScheduledFor IS NULL THEN 'ASAP' ELSE CONVERT(NVARCHAR(5),ScheduledFor,108)+' ('+CONVERT(NVARCHAR(5),ScheduledFor,103)+')' END AS DueText " +
-                "FROM Orders WHERE OrderType IN ('Collection','Takeaway') AND Status IN ('Ready','ReadyForCollection') ORDER BY ISNULL(ScheduledFor, CreatedAt) ASC");
+                "SELECT OrderID, CustomerName, Status, TotalAmount " +
+                "FROM Orders WHERE OrderType='Collection' AND Status IN ('Ready','ReadyForCollection') ORDER BY CreatedAt ASC");
 
         public static void AdvanceCollectionStatus(int orderId, string newStatus) =>
             ExecuteNonQuery("UPDATE Orders SET Status=@s,UpdatedAt=GETDATE() WHERE OrderID=@id",
@@ -601,27 +547,11 @@ namespace Cafe101Website.Code
             Convert.ToInt32(ExecuteScalar(
                 "SELECT COUNT(*) FROM OrderFeedback WHERE OrderID=@id", new SqlParameter("@id", orderId)) ?? 0) > 0;
 
-        public static void SubmitFeedback(int orderId, int rating, string comment)
-        {
+        public static void SubmitFeedback(int orderId, int rating, string comment) =>
             ExecuteNonQuery(
                 "INSERT INTO OrderFeedback (OrderID, Rating, Comment) VALUES (@oid,@r,@c)",
                 new SqlParameter("@oid", orderId), new SqlParameter("@r", rating),
                 new SqlParameter("@c", (object)comment ?? DBNull.Value));
-
-            // Tell the managers (their mailbox) that a new order review came in.
-            try
-            {
-                string who = Convert.ToString(ExecuteScalar("SELECT CustomerName FROM Orders WHERE OrderID=@id",
-                    new SqlParameter("@id", orderId)));
-                PostManagerMail("Review",
-                    "New order review: " + rating + "/5 for order #" + orderId,
-                    "Customer: " + (string.IsNullOrWhiteSpace(who) ? "Cafe101 customer" : who) + "\n" +
-                    "Rating: " + rating + "/5\n" +
-                    "Comment: " + (string.IsNullOrWhiteSpace(comment) ? "(no comment left)" : comment),
-                    "~/Account/Reports.aspx");
-            }
-            catch (Exception ex) { Logger.LogError("DatabaseHelper.SubmitFeedback.Mail", ex); }
-        }
 
         public static DataTable GetFeedbackSummary() =>
             GetDataTable(
@@ -759,23 +689,6 @@ namespace Cafe101Website.Code
                 new SqlParameter("@itemId", itemId), new SqlParameter("@rating", rating),
                 new SqlParameter("@comment", (object)comment ?? DBNull.Value));
             InvalidateMenuCache();
-
-            // Tell the managers (their mailbox) that a new item review came in.
-            try
-            {
-                string itemName = Convert.ToString(ExecuteScalar("SELECT Name FROM MenuItems WHERE ItemID=@i",
-                    new SqlParameter("@i", itemId)));
-                string who = Convert.ToString(ExecuteScalar("SELECT FirstName FROM Users WHERE UserID=@u",
-                    new SqlParameter("@u", customerId)));
-                PostManagerMail("Review",
-                    "New review: " + itemName + " - " + rating + "/5",
-                    "Customer: " + (string.IsNullOrWhiteSpace(who) ? "Cafe101 customer" : who) + "\n" +
-                    "Item: " + itemName + " (order #" + orderId + ")\n" +
-                    "Rating: " + rating + "/5\n" +
-                    "Comment: " + (string.IsNullOrWhiteSpace(comment) ? "(no comment left)" : comment),
-                    "~/ItemDetails.aspx?id=" + itemId);
-            }
-            catch (Exception ex) { Logger.LogError("DatabaseHelper.SubmitMenuItemReview.Mail", ex); }
         }
 
         // -- MENU MANAGEMENT (Manager CRUD) ------------------------------

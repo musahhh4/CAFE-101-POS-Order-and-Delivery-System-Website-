@@ -1,89 +1,29 @@
-using System;
-using System.Collections.Generic;
-using Cafe101Website.Code;
+<%@ Page Title="" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="TrackOrder.aspx.cs" Inherits="Cafe101Website.TrackOrder" %>
+<asp:Content ContentPlaceHolderID="TitleContent" runat="server">Track order</asp:Content>
+<asp:Content ContentPlaceHolderID="MainContent" runat="server">
+    <section class="section" style="text-align:center;">
+        <h2>Track your order</h2>
+        <p class="lede">Enter your order number to see its current status</p>
 
-namespace Cafe101Website
-{
-    public partial class TrackOrder : System.Web.UI.Page
-    {
-        protected void Page_Load(object sender, EventArgs e)
-        {
-            string q = Request.QueryString["id"];
-            if (!IsPostBack && !string.IsNullOrEmpty(q))
-            {
-                txtOrderId.Text = q;
-                LookUp();
-            }
-        }
+        <div style="display:flex;gap:10px;justify-content:center;margin-bottom:24px;">
+            <asp:TextBox ID="txtOrderId" runat="server" placeholder="e.g. 1048" style="padding:10px 12px;border-radius:8px;border:1px solid var(--border);max-width:180px;" />
+            <asp:Button ID="btnTrack" runat="server" Text="Track" CssClass="btn btn-primary" OnClick="btnTrack_Click" />
+        </div>
 
-        protected void btnTrack_Click(object sender, EventArgs e) => LookUp();
+        <asp:Label ID="lblError" runat="server" CssClass="alert alert-danger" Visible="false" style="display:inline-block;" />
 
-        void LookUp()
-        {
-            lblError.Visible = false;
-            pnlResult.Visible = false;
-
-            if (!int.TryParse(txtOrderId.Text.Trim(), out int orderId))
-            {
-                lblError.Visible = true; lblError.Text = "Please enter a valid order number.";
-                return;
-            }
-
-            try
-            {
-                var dt = DatabaseHelper.GetOrderStatus(orderId);
-                if (dt.Rows.Count == 0)
-                {
-                    lblError.Visible = true; lblError.Text = "We couldn't find an order with that number.";
-                    return;
-                }
-
-                var row = dt.Rows[0];
-                string status = row["Status"].ToString();
-                string orderType = row["OrderType"].ToString();
-
-                lblOrderId.Text = orderId.ToString();
-                lblType.Text = orderType == "Delivery" ? "Delivery" : "Collection";
-                if (!(row["ScheduledText"] is DBNull))
-                    lblType.Text += " - scheduled for " + row["ScheduledText"];
-                lblTime.Text = row["OrderTime"].ToString();
-                lblTotal.Text = Convert.ToDecimal(row["TotalAmount"]).ToString("0.00");
-
-                // Two lifecycle paths, matching the Orders.Status check-constraint values
-                List<(string label, string[] doneWhen)> steps;
-                if (orderType == "Delivery")
-                {
-                    steps = new List<(string, string[])> {
-                        ("Received",         new[]{"Pending","Preparing","Ready","OutForDelivery","Delivered"}),
-                        ("Preparing",        new[]{"Preparing","Ready","OutForDelivery","Delivered"}),
-                        ("Ready",            new[]{"Ready","OutForDelivery","Delivered"}),
-                        ("Out for delivery", new[]{"OutForDelivery","Delivered"}),
-                        ("Delivered",        new[]{"Delivered"}),
-                    };
-                }
-                else
-                {
-                    steps = new List<(string, string[])> {
-                        ("Received",             new[]{"Pending","Preparing","Ready","ReadyForCollection","Collected"}),
-                        ("Preparing",            new[]{"Preparing","Ready","ReadyForCollection","Collected"}),
-                        ("Ready for collection", new[]{"Ready","ReadyForCollection","Collected"}),
-                        ("Collected",            new[]{"Collected"}),
-                    };
-                }
-
-                var view = new List<object>();
-                foreach (var s in steps)
-                    view.Add(new { Label = s.label, Done = Array.IndexOf(s.doneWhen, status) >= 0 });
-
-                rptSteps.DataSource = view;
-                rptSteps.DataBind();
-                pnlResult.Visible = true;
-            }
-            catch (Exception ex)
-            {
-                Cafe101Website.Code.Logger.LogError("TrackOrder.aspx.cs", ex);
-                lblError.Visible = true; lblError.Text = "Order status is temporarily unavailable. Please try again shortly.";
-            }
-        }
-    }
-}
+        <asp:Panel ID="pnlResult" runat="server" Visible="false">
+            <h3>Order #<asp:Label ID="lblOrderId" runat="server" /> &mdash; <asp:Label ID="lblType" runat="server" /></h3>
+            <div class="tracker">
+                <asp:Repeater ID="rptSteps" runat="server">
+                    <ItemTemplate>
+                        <div class='step <%# (bool)Eval("Done") ? "done" : "" %>'>
+                            <div class="dot"></div><%# Eval("Label") %>
+                        </div>
+                    </ItemTemplate>
+                </asp:Repeater>
+            </div>
+            <p style="color:var(--sub);">Placed <asp:Label ID="lblTime" runat="server" /> &middot; Total R<asp:Label ID="lblTotal" runat="server" /></p>
+        </asp:Panel>
+    </section>
+</asp:Content>

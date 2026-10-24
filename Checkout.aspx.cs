@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using Cafe101Website.Code;
 
@@ -12,10 +11,6 @@ namespace Cafe101Website
 
         // R35 is added only when the customer chooses Delivery
         decimal CurrentDeliveryFee => ddlFulfilment.SelectedValue == "Delivery" ? DeliveryFee : 0m;
-
-        const int ScheduleLeadMinutes = 45;   // earliest a scheduled order can be, from now
-        const int ScheduleMaxDaysAhead = 7;
-        static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
         List<CartItem> Cart => Session["Cart"] as List<CartItem> ?? new List<CartItem>();
 
@@ -42,27 +37,9 @@ namespace Cafe101Website
                 Response.Redirect("~/Cart.aspx");
                 return;
             }
-            // Earliest / latest date the browser's date picker allows
-            DateTime today = DatabaseHelper.SouthAfricaNow().Date;
-            txtScheduleDate.Attributes["min"] = today.ToString("yyyy-MM-dd", Inv);
-            txtScheduleDate.Attributes["max"] = today.AddDays(ScheduleMaxDaysAhead).ToString("yyyy-MM-dd", Inv);
-
             if (!IsPostBack)
             {
-                // Pick-up / delivery slots 07:30 - 16:30 (cafe closes at 17:00)
-                for (int h = 7; h <= 16; h++)
-                {
-                    if (h > 7) ddlScheduleTime.Items.Add(h.ToString("00") + ":00");
-                    ddlScheduleTime.Items.Add(h.ToString("00") + ":30");
-                }
                 txtName.Text = Session["FullName"]?.ToString();
-
-                // Arriving from the "Schedule for later" button on the cart / menu
-                if (Request.QueryString["when"] == "later")
-                {
-                    rblWhen.SelectedValue = "Later";
-                    pnlSchedule.Visible = true;
-                }
                 BindSummary();
             }
         }
@@ -81,44 +58,6 @@ namespace Cafe101Website
             lblTotal.Text = (items + fee).ToString("0.00");
         }
 
-        protected void rblWhen_Changed(object sender, EventArgs e)
-        {
-            pnlSchedule.Visible = rblWhen.SelectedValue == "Later";
-            BindSummary();
-        }
-
-        // Validates the chosen date/time; returns null (and an error message) if it can't be used.
-        DateTime? ParseSchedule(out string error)
-        {
-            error = null;
-            DateTime now = DatabaseHelper.SouthAfricaNow();
-
-            DateTime date;
-            if (!DateTime.TryParseExact(txtScheduleDate.Text.Trim(), "yyyy-MM-dd", Inv, DateTimeStyles.None, out date))
-            {
-                error = "Please choose the date you want your order.";
-                return null;
-            }
-            if (date.DayOfWeek == DayOfWeek.Saturday || date.DayOfWeek == DayOfWeek.Sunday)
-            {
-                error = "We're closed on weekends. Please choose a weekday (Monday to Friday).";
-                return null;
-            }
-            if (date.Date > now.Date.AddDays(ScheduleMaxDaysAhead))
-            {
-                error = "You can schedule an order up to " + ScheduleMaxDaysAhead + " days ahead.";
-                return null;
-            }
-
-            DateTime when = date.Date + TimeSpan.Parse(ddlScheduleTime.SelectedValue, Inv);
-            if (when < now.AddMinutes(ScheduleLeadMinutes))
-            {
-                error = "Please choose a time at least " + ScheduleLeadMinutes + " minutes from now.";
-                return null;
-            }
-            return when;
-        }
-
         protected void ddlFulfilment_Changed(object sender, EventArgs e)
         {
             pnlDelivery.Visible = ddlFulfilment.SelectedValue == "Delivery";
@@ -135,21 +74,6 @@ namespace Cafe101Website
                 lblError.Text = "Please enter a delivery address, or choose collection instead.";
                 BindSummary();
                 return;
-            }
-
-            // Scheduled order: validate the requested date/time before anything else happens
-            DateTime? scheduledFor = null;
-            if (rblWhen.SelectedValue == "Later")
-            {
-                string scheduleError;
-                scheduledFor = ParseSchedule(out scheduleError);
-                if (scheduledFor == null)
-                {
-                    lblError.Visible = true;
-                    lblError.Text = scheduleError;
-                    BindSummary();
-                    return;
-                }
             }
 
             var cart = Cart;
@@ -200,28 +124,10 @@ namespace Cafe101Website
                     txtName.Text.Trim(), customerId, ddlFulfilment.SelectedValue,
                     ddlFulfilment.SelectedValue == "Delivery" ? txtAddress.Text.Trim() : null,
                     ddlPayment.SelectedValue, subtotal, vat, total,
-                    string.IsNullOrWhiteSpace(txtSpecial.Text) ? null : txtSpecial.Text.Trim(),
-                    scheduledFor);
+                    string.IsNullOrWhiteSpace(txtSpecial.Text) ? null : txtSpecial.Text.Trim());
 
                 foreach (var item in cart)
                     DatabaseHelper.AddOnlineOrderItem(orderId, item.ItemID, item.Name, item.Quantity, item.Price);
-
-                // Tell the managers' mailbox about scheduled orders (never fails checkout).
-                if (scheduledFor.HasValue)
-                {
-                    bool isDelivery = ddlFulfilment.SelectedValue == "Delivery";
-                    string due = scheduledFor.Value.ToString("ddd d MMM, HH:mm", Inv);
-                    DatabaseHelper.PostManagerMail("Scheduled order",
-                        "Scheduled order #" + orderId + ": " + (isDelivery ? "deliver " : "collect ") + due,
-                        "Customer: " + txtName.Text.Trim() + "\n" +
-                        "Contact: " + txtPhone.Text.Trim() + "\n" +
-                        (isDelivery ? "Deliver to: " + txtAddress.Text.Trim() + "\n" : "Collection at the counter\n") +
-                        "When: " + scheduledFor.Value.ToString("dddd d MMMM yyyy, HH:mm", Inv) + "\n" +
-                        "Payment: " + ddlPayment.SelectedValue + "\n" +
-                        "Total: R" + total.ToString("0.00") + "\n" +
-                        "Notes: " + (string.IsNullOrWhiteSpace(txtSpecial.Text) ? "(none)" : txtSpecial.Text.Trim()),
-                        "~/Account/ManagerDashboard.aspx");
-                }
 
                 Session["Cart"] = null;
 

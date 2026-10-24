@@ -24,42 +24,6 @@ namespace Cafe101Website
         protected global::System.Web.UI.WebControls.Label lblError;
 
         /// <summary>
-        /// rblWhen control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.RadioButtonList rblWhen;
-
-        /// <summary>
-        /// pnlSchedule control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Panel pnlSchedule;
-
-        /// <summary>
-        /// txtScheduleDate control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtScheduleDate;
-
-        /// <summary>
-        /// ddlScheduleTime control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.DropDownList ddlScheduleTime;
-
-        /// <summary>
         /// txtName control.
         /// </summary>
         /// <remarks>

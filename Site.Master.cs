@@ -31,10 +31,6 @@ namespace Cafe101Website
             liNotif.Visible = role == "Customer";
             if (role == "Customer") BindNotifications();
 
-            bool isManager = role == "Manager" || role == "Owner";
-            liMailbox.Visible = isManager;
-            if (isManager) BindMailboxCount();
-
             if (role != null)
             {
                 phGuestLinks.Visible = false;
@@ -140,21 +136,6 @@ namespace Cafe101Website
 
             brandLiveText.InnerText = open ? "Open now" : "Closed";
             if (!open) brandLive.Attributes["class"] = "brand-live closed";
-        }
-
-        void BindMailboxCount()
-        {
-            try
-            {
-                int unread = DatabaseHelper.GetUnreadManagerMailCount();
-                lblMailCount.Visible = unread > 0;
-                lblMailCount.Text = unread.ToString();
-            }
-            catch (Exception ex)
-            {
-                Logger.LogError("Site.Master.BindMailboxCount", ex);
-                liMailbox.Visible = false;
-            }
         }
 
         void BindNotifications()

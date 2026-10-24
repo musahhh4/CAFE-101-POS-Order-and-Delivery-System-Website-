@@ -85,11 +85,6 @@
                                 <asp:LinkButton ID="lnkMarkRead" runat="server" OnClick="lnkMarkRead_Click" CssClass="account-panel-link">Mark all as read</asp:LinkButton>
                             </div>
                         </li>
-                        <li id="liMailbox" runat="server" class="notif-menu" Visible="false">
-                            <a runat="server" href="~/Account/Mailbox.aspx" class="notif-btn" title="Mailbox">
-                                &#9993;<asp:Label ID="lblMailCount" runat="server" CssClass="cart-badge" Visible="false" />
-                            </a>
-                        </li>
                         <asp:PlaceHolder ID="phGuestLinks" runat="server">
                             <li><a class="nav-cta" runat="server" href="~/Login.aspx">Login</a></li>
                         </asp:PlaceHolder>

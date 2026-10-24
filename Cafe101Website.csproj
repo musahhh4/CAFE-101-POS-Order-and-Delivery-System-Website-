@@ -86,7 +86,6 @@
     <Content Include="AccessDenied.aspx" />
     <Content Include="Assistant.ashx" />
     <Content Include="Feedback.aspx" />
-    <Content Include="Account\Mailbox.aspx" />
     <Content Include="Site.Master" />
     <Content Include="Web.config" />
     <Content Include="Content\Site.css" />
@@ -299,13 +298,6 @@
     </Compile>
     <Compile Include="Feedback.aspx.designer.cs">
       <DependentUpon>Feedback.aspx</DependentUpon>
-    </Compile>
-    <Compile Include="Account\Mailbox.aspx.cs">
-      <DependentUpon>Mailbox.aspx</DependentUpon>
-      <SubType>ASPXCodeBehind</SubType>
-    </Compile>
-    <Compile Include="Account\Mailbox.aspx.designer.cs">
-      <DependentUpon>Mailbox.aspx</DependentUpon>
     </Compile>
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>

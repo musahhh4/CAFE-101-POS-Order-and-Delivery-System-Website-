@@ -25,17 +25,9 @@
             <div style="max-width:720px;margin:0 auto;text-align:right;font-size:18px;font-weight:700;">
                 Total: R<asp:Label ID="lblTotal" runat="server" />
             </div>
-            <div class="plan-banner" style="max-width:720px;">
-                <span class="plan-icon">&#9200;</span>
-                <div>
-                    <strong>Need it later?</strong><br />
-                    <span class="plan-sub">Schedule this order for tomorrow, or any weekday this week.</span>
-                </div>
-                <a class="btn btn-schedule" href="Checkout.aspx?when=later">Schedule for later</a>
-            </div>
-            <div style="max-width:720px;margin:20px auto;display:flex;gap:12px;justify-content:flex-end;flex-wrap:wrap;">
+            <div style="max-width:720px;margin:20px auto;display:flex;gap:12px;justify-content:flex-end;">
                 <a class="btn btn-outline" href="Menu.aspx">Continue shopping</a>
-                <a class="btn btn-primary" href="Checkout.aspx">Checkout now</a>
+                <a class="btn btn-primary" href="Checkout.aspx">Checkout</a>
             </div>
         </asp:Panel>
 
