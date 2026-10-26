@@ -49,6 +49,8 @@ namespace Cafe101Website.Code
             if (string.IsNullOrWhiteSpace(toAddress)) return;
 
             string baseUrl = ConfigurationManager.AppSettings["Site:BaseUrl"] ?? "";
+            string fl = (friendlyStatus ?? "").ToLowerInvariant();
+            bool done = fl.Contains("delivered") || fl.Contains("collected");
             string html =
                 "<div style=\"font-family:Arial,sans-serif;max-width:480px;margin:0 auto;\">" +
                 "<h2 style=\"color:#58301A;\">Cafe101</h2>" +
@@ -58,6 +60,7 @@ namespace Cafe101Website.Code
                 "<p style=\"margin:28px 0;\"><a href=\"" + baseUrl.TrimEnd('/') + "/TrackOrder.aspx?id=" + orderId + "\" " +
                 "style=\"background:#C49A52;color:#120B05;padding:12px 28px;border-radius:30px;" +
                 "text-decoration:none;font-weight:bold;\">Track your order</a></p>" +
+                (done ? "<p>How was our service? <a href=\"" + baseUrl.TrimEnd('/') + "/OrderReview.aspx?id=" + orderId + "\">Rate your order</a> &mdash; it takes ten seconds.</p>" : "") +
                 "</div>";
 
             Send(toAddress, "Your Cafe101 order #" + orderId + " is " + friendlyStatus, html);

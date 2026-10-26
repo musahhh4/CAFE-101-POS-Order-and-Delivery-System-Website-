@@ -67,7 +67,7 @@
                             </button>
                         </li>
                         <li id="liCartLink" runat="server"><a runat="server" href="~/Cart.aspx" class="cart-link" title="View cart">
-                            &#128722; Cart<asp:Label ID="lblCartCount" runat="server" CssClass="cart-badge" Visible="false" />
+                            &#128722; Cart<asp:Label ID="lblCartCount" runat="server" ClientIDMode="Static" CssClass="cart-badge" style="display:none" />
                         </a></li>
                         <asp:PlaceHolder ID="phGuestLinks" runat="server">
                             <li><a class="nav-cta" runat="server" href="~/Login.aspx">Login</a></li>

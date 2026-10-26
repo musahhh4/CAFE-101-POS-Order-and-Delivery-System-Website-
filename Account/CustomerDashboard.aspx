@@ -28,6 +28,11 @@
         <h2>My orders</h2>
         <p class="lede">Welcome back, <asp:Label ID="lblName" runat="server" /></p>
 
+        <asp:Panel ID="pnlRate" runat="server" Visible="false" CssClass="rate-banner">
+            <span><strong>How was order #<asp:Label ID="lblRateOrder" runat="server" />?</strong> It's complete &mdash; rate our service and the items.</span>
+            <asp:HyperLink ID="lnkRate" runat="server" CssClass="btn btn-primary">&#9733; Rate this order</asp:HyperLink>
+        </asp:Panel>
+
         <asp:Label ID="lblCancelMsg" runat="server" CssClass="alert alert-success" Visible="false" style="display:block;max-width:900px;margin:0 auto 16px;" />
 
         <table style="max-width:960px;margin:0 auto;">

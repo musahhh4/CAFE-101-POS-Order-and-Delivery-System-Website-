@@ -420,9 +420,10 @@ namespace Cafe101Website.Code
                 "SELECT o.OrderID, o.OrderType, o.Status, o.TotalAmount, " +
                 "CONVERT(NVARCHAR,o.CreatedAt,103)+' '+CONVERT(NVARCHAR(5),o.CreatedAt,108) AS OrderTime, " +
                 "CASE WHEN o.Status='Pending' THEN 1 ELSE 0 END AS CanCancel, " +
-                "CASE WHEN o.Status IN ('Served','Delivered') " +
-                " AND EXISTS (SELECT 1 FROM OrderItems oi WHERE oi.OrderID=o.OrderID " +
-                " AND NOT EXISTS (SELECT 1 FROM Review r WHERE r.OrderID=o.OrderID AND r." + itemColumn + "=oi.ItemID AND r.CustomerID=o.CustomerID)) " +
+                "CASE WHEN o.Status IN ('Served','Delivered','Collected') AND ( " +
+                " NOT EXISTS (SELECT 1 FROM OrderFeedback f WHERE f.OrderID=o.OrderID) OR " +
+                " EXISTS (SELECT 1 FROM OrderItems oi WHERE oi.OrderID=o.OrderID " +
+                " AND NOT EXISTS (SELECT 1 FROM Review r WHERE r.OrderID=o.OrderID AND r." + itemColumn + "=oi.ItemID AND r.CustomerID=o.CustomerID))) " +
                 " THEN 1 ELSE 0 END AS CanReview " +
                 "FROM Orders o WHERE o.CustomerID=@cid ORDER BY o.CreatedAt DESC",
                 new SqlParameter("@cid", customerId));
@@ -535,6 +536,46 @@ namespace Cafe101Website.Code
             Convert.ToInt32(ExecuteScalar(
                 "SELECT COUNT(*) FROM OrderFeedback WHERE OrderID=@id", new SqlParameter("@id", orderId)) ?? 0) > 0;
 
+        // ---- SERVICE RATING (order-level) -------------------------------------------------
+        // Rates the whole experience (staff, speed, accuracy, delivery) - separate from the
+        // per-item Review table. Stored in OrderFeedback, which the manager's feedback summary
+        // and the home-page testimonials already read.
+        // Returns: "ok" (may rate now) | "done" (already rated) | "notdone" (order not complete) | "notyours".
+        public static string GetServiceRatingEligibility(int orderId, int customerId)
+        {
+            var dt = GetDataTable(
+                "SELECT o.Status, CASE WHEN EXISTS (SELECT 1 FROM OrderFeedback f WHERE f.OrderID=o.OrderID) THEN 1 ELSE 0 END AS Rated " +
+                "FROM Orders o WHERE o.OrderID=@o AND o.CustomerID=@c",
+                new SqlParameter("@o", orderId), new SqlParameter("@c", customerId));
+            if (dt.Rows.Count == 0) return "notyours";
+            string st = dt.Rows[0]["Status"].ToString();
+            if (st != "Served" && st != "Delivered" && st != "Collected") return "notdone";
+            return Convert.ToInt32(dt.Rows[0]["Rated"]) == 1 ? "done" : "ok";
+        }
+
+        public static int? GetServiceRating(int orderId)
+        {
+            object r = ExecuteScalar("SELECT TOP 1 Rating FROM OrderFeedback WHERE OrderID=@o ORDER BY CreatedAt DESC", new SqlParameter("@o", orderId));
+            return r == null || r == DBNull.Value ? (int?)null : Convert.ToInt32(r);
+        }
+
+        // One rating per order, only from the customer who placed it, only once it is complete.
+        // The checks live inside the INSERT so a double-click cannot save two ratings.
+        public static bool SubmitServiceRating(int orderId, int customerId, int rating, string comment) =>
+            ExecuteNonQuery(
+                "INSERT INTO OrderFeedback (OrderID, Rating, Comment) " +
+                "SELECT @o, @r, @c WHERE @r BETWEEN 1 AND 5 " +
+                "AND EXISTS (SELECT 1 FROM Orders WHERE OrderID=@o AND CustomerID=@cid AND Status IN ('Served','Delivered','Collected')) " +
+                "AND NOT EXISTS (SELECT 1 FROM OrderFeedback WHERE OrderID=@o)",
+                new SqlParameter("@o", orderId), new SqlParameter("@cid", customerId), new SqlParameter("@r", rating),
+                new SqlParameter("@c", string.IsNullOrWhiteSpace(comment) ? (object)DBNull.Value : comment.Trim())) > 0;
+
+        public static string GetOrderType(int orderId) =>
+            Convert.ToString(ExecuteScalar("SELECT OrderType FROM Orders WHERE OrderID=@id", new SqlParameter("@id", orderId))) ?? "";
+
+        public static string GetItemName(int itemId) =>
+            Convert.ToString(ExecuteScalar("SELECT Name FROM MenuItems WHERE ItemID=@id", new SqlParameter("@id", itemId))) ?? "";
+
         public static void SubmitFeedback(int orderId, int rating, string comment) =>
             ExecuteNonQuery(
                 "INSERT INTO OrderFeedback (OrderID, Rating, Comment) VALUES (@oid,@r,@c)",
@@ -628,7 +669,7 @@ namespace Cafe101Website.Code
                 "SELECT DISTINCT m.ItemID, m.Name, m.Description, m.Price, ISNULL(m.ImagePath,'') AS ImagePath " +
                 "FROM Orders o JOIN OrderItems oi ON oi.OrderID=o.OrderID " +
                 "JOIN MenuItems m ON m.ItemID=oi.ItemID " +
-                "WHERE o.OrderID=@oid AND o.CustomerID=@cid AND o.Status IN ('Served','Delivered') " +
+                "WHERE o.OrderID=@oid AND o.CustomerID=@cid AND o.Status IN ('Served','Delivered','Collected') " +
                 "AND NOT EXISTS (SELECT 1 FROM Review r WHERE r.OrderID=o.OrderID AND r." + itemColumn + "=oi.ItemID AND r.CustomerID=o.CustomerID) " +
                 "ORDER BY m.Name", new SqlParameter("@oid", orderId), new SqlParameter("@cid", customerId));
         }
@@ -639,7 +680,7 @@ namespace Cafe101Website.Code
             return GetDataTable(
                 "SELECT o.OrderID, CONVERT(NVARCHAR,o.CreatedAt,103) AS OrderDate " +
                 "FROM Orders o JOIN OrderItems oi ON oi.OrderID=o.OrderID " +
-                "WHERE o.CustomerID=@cid AND oi.ItemID=@itemId AND o.Status IN ('Served','Delivered') " +
+                "WHERE o.CustomerID=@cid AND oi.ItemID=@itemId AND o.Status IN ('Served','Delivered','Collected') " +
                 "AND NOT EXISTS (SELECT 1 FROM Review r WHERE r.OrderID=o.OrderID AND r." + itemColumn + "=oi.ItemID AND r.CustomerID=o.CustomerID) " +
                 "GROUP BY o.OrderID,o.CreatedAt ORDER BY o.CreatedAt DESC",
                 new SqlParameter("@cid", customerId), new SqlParameter("@itemId", itemId));
@@ -650,7 +691,7 @@ namespace Cafe101Website.Code
             string itemColumn = GetReviewItemColumn();
             return Convert.ToInt32(ExecuteScalar(
                 "SELECT COUNT(*) FROM Orders o JOIN OrderItems oi ON oi.OrderID=o.OrderID " +
-                "WHERE o.OrderID=@oid AND o.CustomerID=@cid AND oi.ItemID=@itemId AND o.Status IN ('Served','Delivered') " +
+                "WHERE o.OrderID=@oid AND o.CustomerID=@cid AND oi.ItemID=@itemId AND o.Status IN ('Served','Delivered','Collected') " +
                 "AND NOT EXISTS (SELECT 1 FROM Review r WHERE r.OrderID=o.OrderID AND r." + itemColumn + "=oi.ItemID AND r.CustomerID=o.CustomerID)",
                 new SqlParameter("@oid", orderId), new SqlParameter("@cid", customerId), new SqlParameter("@itemId", itemId)) ?? 0) > 0;
         }
