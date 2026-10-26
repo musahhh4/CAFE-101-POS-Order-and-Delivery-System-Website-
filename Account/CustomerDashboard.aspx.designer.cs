@@ -57,6 +57,9 @@ namespace Cafe101Website.Account
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlRate;
+        protected global::System.Web.UI.WebControls.Label lblRateOrder;
+        protected global::System.Web.UI.WebControls.HyperLink lnkRate;
         protected global::System.Web.UI.WebControls.Label lblCancelMsg;
 
         /// <summary>

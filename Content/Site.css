@@ -2182,3 +2182,30 @@ body, .card, .site-header, .site-footer, .form-card, table {
 /* Review rating: paint every star up to the selected value. */
 .star-choice label.selected-star { color: #e7a923 !important; }
 .star-choice label:hover, .star-choice label:hover ~ label { color: #e7a923; }
+
+/* ── Menu cart controls (Add to cart → quantity + Update cart / Remove) ── */
+.cart-ctl{margin-top:12px;}
+.cart-ctl .in-cart-label{font-size:12.5px;font-weight:700;color:var(--gold-bright);margin-bottom:8px;letter-spacing:.3px;}
+.cart-ctl .qty-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+.cart-ctl .qty-btn{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--border);background:transparent;color:inherit;font-size:18px;line-height:1;cursor:pointer;}
+.cart-ctl .qty-btn:hover{border-color:var(--gold);color:var(--gold-bright);}
+.cart-ctl .qty-input{width:64px;text-align:center;padding:8px;border-radius:8px;border:1.5px solid var(--border);font-size:15px;font-weight:700;background:transparent;color:inherit;}
+.cart-ctl .ctl-actions{display:flex;gap:8px;}
+.cart-ctl .ctl-actions .btn{flex:1;padding:10px 12px;font-size:13.5px;}
+.cart-ctl .btn-remove{background:transparent;color:var(--danger);border:1.5px solid var(--danger);}
+.cart-ctl .btn-remove:hover{background:var(--danger);color:#fff;}
+.cart-ctl button:disabled{opacity:.55;cursor:not-allowed;transform:none;}
+
+/* ── Star rating ── */
+.star-rating{display:inline-flex;flex-direction:row-reverse;gap:4px;}
+.star-rating input{position:absolute;opacity:0;pointer-events:none;}
+.star-rating label{font-size:40px;line-height:1;color:#6b5a48;cursor:pointer;transition:color .15s,transform .15s;}
+.star-rating label:hover,.star-rating label:hover ~ label,.star-rating input:checked ~ label{color:var(--gold-bright);}
+.star-rating label:hover{transform:scale(1.15);}
+.star-rating input:focus-visible + label{outline:2px solid var(--gold);border-radius:6px;}
+.stars-static{color:var(--gold-bright);letter-spacing:2px;white-space:nowrap;}
+.rate-banner{max-width:960px;margin:0 auto 20px;padding:16px 20px;border-radius:14px;border:1px solid rgba(196,154,82,.45);
+  background:rgba(196,154,82,.12);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;}
+
+.service-rating-card{max-width:1000px;margin:0 auto 26px;padding:22px 24px;}
+.service-rating-card h2{margin-bottom:6px;}

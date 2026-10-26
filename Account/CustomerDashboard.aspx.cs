@@ -84,6 +84,19 @@ namespace Cafe101Website.Account
                 rptOrders.DataSource = dt;
                 rptOrders.DataBind();
                 lblEmpty.Visible = dt.Rows.Count == 0;
+
+                // Prompt for the newest completed order that still needs a service rating or item reviews.
+                pnlRate.Visible = false;
+                foreach (System.Data.DataRow row in dt.Rows)
+                {
+                    if (Convert.ToInt32(row["CanReview"]) == 1)
+                    {
+                        pnlRate.Visible = true;
+                        lblRateOrder.Text = row["OrderID"].ToString();
+                        lnkRate.NavigateUrl = "~/OrderReview.aspx?id=" + row["OrderID"];
+                        break;
+                    }
+                }
             }
             catch (Exception ex)
             {

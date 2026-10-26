@@ -87,6 +87,7 @@
     <Content Include="FAQ.aspx" />
     <Content Include="AccessDenied.aspx" />
     <Content Include="Assistant.ashx" />
+    <Content Include="CartApi.ashx" />
     <Content Include="Feedback.aspx" />
     <Content Include="Web.config" />
     <Content Include="Global.asax">
@@ -119,6 +120,7 @@
       <DependentUpon>Checkout.aspx</DependentUpon>
     </Compile>
     <Compile Include="Code\DatabaseHelper.cs" />
+    <Compile Include="Code\CartApi.cs" />
     <Compile Include="Code\ReportsData.cs" />
     <Compile Include="Code\WelcomeDiscount.cs" />
     <Compile Include="Contact.aspx.cs">

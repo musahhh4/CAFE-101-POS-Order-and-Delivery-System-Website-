@@ -7,6 +7,20 @@ namespace Cafe101Website
 {
     public partial class SiteMaster : System.Web.UI.MasterPage
     {
+        // The badge is filled in PreRender - AFTER any click handler on the page (add, update,
+        // remove, reorder) has changed the cart. Doing it in Page_Load meant the number was
+        // computed before the click was processed, so it was always one action behind.
+        protected override void OnPreRender(EventArgs e)
+        {
+            base.OnPreRender(e);
+            string role = Session["Role"] as string;
+            bool isStaff = role != null && role != "Customer";
+            var cart = Session["Cart"] as List<CartItem>;
+            int count = (!isStaff && cart != null) ? cart.Sum(c => c.Quantity) : 0;
+            lblCartCount.Text = count.ToString();
+            lblCartCount.Style["display"] = count > 0 ? "inline-block" : "none";
+        }
+
         protected void Page_Load(object sender, EventArgs e)
         {
             string role = Session["Role"] as string;
@@ -16,13 +30,6 @@ namespace Cafe101Website
             // site, so the Cart link is hidden for anyone logged in as staff.
             bool isStaff = role != null && role != "Customer";
             liCartLink.Visible = !isStaff;
-
-            var cart = Session["Cart"] as List<CartItem>;
-            if (!isStaff && cart != null && cart.Count > 0)
-            {
-                lblCartCount.Visible = true;
-                lblCartCount.Text = cart.Sum(c => c.Quantity).ToString();
-            }
 
             // Track Order is available only to authenticated customers.
             liTrackOrder.Visible = role == "Customer";
