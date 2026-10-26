@@ -177,65 +177,164 @@ namespace Cafe101Website.Code
                 new SqlParameter("@pw", HashPassword(password)));
         }
 
-        // \u2500\u2500 STOCK PHOTO FALLBACK (Unsplash, free-license CDN \u2014 same
-        // approach used across free food-tech demo sites) used only when
-        // an item has no ImagePath of its own set in the database yet.
-        private static readonly System.Collections.Generic.Dictionary<string, string> StockPhotos =
+        // -- MENU PHOTOS ------------------------------------------------
+        // The photo for an item is found by its NAME (e.g. "Flat White" ->
+        // flat-white.jpg) anywhere under Content/Images (sub-folders included),
+        // so no SQL update is needed. Order of lookup:
+        //   1. explicit alias below  2. file name matches item name
+        //   3. ImagePath stored in the database  4. branded placeholder
+        private const string ImagesRoot = "~/Content/Images/";
+        private const string PlaceholderImage = "~/Content/Images/menu/placeholder.svg";
+        private static readonly string[] ImageExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
+
+        // item name  ->  file name without extension
+        private static readonly System.Collections.Generic.Dictionary<string, string> PhotoAliases =
             new System.Collections.Generic.Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            { "coffee",    "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=500&q=70" },
-            { "cappuccino","https://images.unsplash.com/photo-1572442388796-11668a67e53d?w=500&q=70" },
-            { "latte",     "https://images.unsplash.com/photo-1561047029-3000c68339ca?w=500&q=70" },
-            { "espresso",  "https://images.unsplash.com/photo-1510707577719-ae7c14805e3a?w=500&q=70" },
-            { "tea",       "https://images.unsplash.com/photo-1519676867240-f03562e64548?w=500&q=70" },
-            { "burger",    "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500&q=70" },
-            { "sandwich",  "https://images.unsplash.com/photo-1509722747041-616f39b57569?w=500&q=70" },
-            { "toastie",   "https://images.unsplash.com/photo-1528736235302-52922df5c122?w=500&q=70" },
-            { "wrap",      "https://images.unsplash.com/photo-1626700051175-6818013e1d4f?w=500&q=70" },
-            { "pizza",     "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=500&q=70" },
-            { "muffin",    "https://images.unsplash.com/photo-1607958996333-41aef7caefaa?w=500&q=70" },
-            { "croissant", "https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=500&q=70" },
-            { "cake",      "https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=500&q=70" },
-            { "cookie",    "https://images.unsplash.com/photo-1499636136210-6f4ee915583e?w=500&q=70" },
-            { "salad",     "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=500&q=70" },
-            { "juice",     "https://images.unsplash.com/photo-1600271886742-f049cd451bba?w=500&q=70" },
-            { "smoothie",  "https://images.unsplash.com/photo-1502741224143-90386d7f8c82?w=500&q=70" },
-            { "water",     "https://images.unsplash.com/photo-1553530666-ba11a7da3888?w=500&q=70" },
-            { "chips",     "https://images.unsplash.com/photo-1630384060421-cb20d0e0649d?w=500&q=70" },
-            { "pasta",     "https://images.unsplash.com/photo-1551183053-bf91a1d81141?w=500&q=70" },
-            { "hot chocolate", "https://images.unsplash.com/photo-1542990253-0d0f5be5f0ed?w=500&q=70" },
-            { "chocolate", "https://images.unsplash.com/photo-1481391319762-47dff72954d9?w=500&q=70" },
-            { "milkshake", "https://images.unsplash.com/photo-1572490122747-3968b75cc699?w=500&q=70" },
-            { "brownie",   "https://images.unsplash.com/photo-1606313564200-e75d5e30476c?w=500&q=70" },
-            { "scone",     "https://images.unsplash.com/photo-1571506165871-ee72a35bc9d4?w=500&q=70" },
-            { "bagel",     "https://images.unsplash.com/photo-1585478259715-4d3a5f3f9a8e?w=500&q=70" },
-            { "pie",       "https://images.unsplash.com/photo-1621743478914-cc8a86d7e7b5?w=500&q=70" },
-            { "waffle",    "https://images.unsplash.com/photo-1562376552-0d160a2f238d?w=500&q=70" },
-            { "pancake",   "https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=500&q=70" },
-            { "yoghurt",   "https://images.unsplash.com/photo-1488477181946-6428a0291777?w=500&q=70" },
-            { "yogurt",    "https://images.unsplash.com/photo-1488477181946-6428a0291777?w=500&q=70" },
-            { "chicken",   "https://images.unsplash.com/photo-1598103442097-8b74394b95c6?w=500&q=70" },
-            { "egg",       "https://images.unsplash.com/photo-1482049016688-2d3e1b311543?w=500&q=70" },
-            { "cheese",    "https://images.unsplash.com/photo-1486297678162-eb2a19b0a32d?w=500&q=70" },
-            { "soup",      "https://images.unsplash.com/photo-1547592166-23ac45744acd?w=500&q=70" },
-        };
-        private static readonly string[] GenericFoodPhotos = {
-            "https://images.unsplash.com/photo-1546554137-f86b9593a222?w=500&q=70",
-            "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=500&q=70",
-            "https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=500&q=70",
-            "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=500&q=70",
-            "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=500&q=70",
+            { "still water",            "qiezla-water-500ml" },
+            { "still water 500ml",      "qiezla-water-500ml" },
+            { "water",                  "qiezla-water-500ml" },
+            { "bottled water",          "qiezla-water-500ml" },
+            { "mineral water",          "qiezla-water-500ml" },
+            { "qiezla water",           "qiezla-water-500ml" },
+            { "cheesecake",             "caramel-cheesecake" },
+            { "cheese cake",            "caramel-cheesecake" },
+            { "caramel cheesecake",     "caramel-cheesecake" },
+            { "lemon tart",             "lemon-meringue-pie" },
+            { "lemon pie",              "lemon-meringue-pie" },
+            { "lemon meringue",         "lemon-meringue-pie" },
+            { "chocolate mousse",       "chocolate-oreo-mousse" },
+            { "brownie",                "chocolate-brownie" },
+            { "chocolate brownie",      "chocolate-brownie" },
+            { "ice cream",              "ice-cream-sundae" },
+            { "iced latte",             "iced-coffee" },
+            { "yoghurt and granola",    "yogurt-parfait" },
+            { "yogurt and granola",     "yogurt-parfait" },
+            { "yoghurt granola",        "yogurt-parfait" },
+            { "yogurt granola",         "yogurt-parfait" },
+            { "yoghurt with granola",   "yogurt-parfait" },
+            { "yogurt with granola",    "yogurt-parfait" },
+            { "granola and yoghurt",    "yogurt-parfait" },
+            { "granola and yogurt",     "yogurt-parfait" },
+            { "granola with yoghurt",   "yogurt-parfait" },
+            { "granola with yogurt",    "yogurt-parfait" },
+            { "yoghurt",                "yogurt-parfait" },
+            { "granola",                "yogurt-parfait" },
+            { "buttermilk pancakes",    "pancakes-with-berries" },
+            { "buttermilk pancake",     "pancakes-with-berries" },
         };
 
+        private static System.Collections.Generic.Dictionary<string, string> _photoFiles; // file name (no ext) -> path under Content/Images
+        private static DateTime _photoFilesLoaded = DateTime.MinValue;
+        private static readonly object _photoLock = new object();
+
+        private static System.Collections.Generic.Dictionary<string, string> GetPhotoFiles()
+        {
+            lock (_photoLock)
+            {
+                if (_photoFiles != null && _photoFiles.Count > 0 && (DateTime.UtcNow - _photoFilesLoaded).TotalSeconds < 30)
+                    return _photoFiles;
+                var map = new System.Collections.Generic.Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                try
+                {
+                    string root = HttpContext.Current.Server.MapPath(ImagesRoot);
+                    if (System.IO.Directory.Exists(root))
+                        foreach (string f in System.IO.Directory.GetFiles(root, "*", System.IO.SearchOption.AllDirectories))
+                        {
+                            if (Array.IndexOf(ImageExtensions, System.IO.Path.GetExtension(f).ToLowerInvariant()) < 0) continue;
+                            string key = System.IO.Path.GetFileNameWithoutExtension(f);
+                            if (key.Equals("logo", StringComparison.OrdinalIgnoreCase) || map.ContainsKey(key)) continue;
+                            string rel = f.Substring(root.Length).TrimStart('\\', '/').Replace('\\', '/');
+                            map[key] = rel;
+                        }
+                }
+                catch { /* fall through with whatever we have */ }
+                _photoFiles = map;
+                _photoFilesLoaded = DateTime.UtcNow;
+                return map;
+            }
+        }
+
+        // "Cheese & Tomato Omelette" -> "cheese-and-tomato-omelette"
+        private static string PhotoSlug(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return "";
+            string t = name.ToLowerInvariant().Replace("&", " and ").Replace("'", "");
+            var sb = new StringBuilder();
+            bool dash = false;
+            foreach (char c in t)
+            {
+                if (char.IsLetterOrDigit(c)) { sb.Append(c); dash = false; }
+                else if (!dash && sb.Length > 0) { sb.Append('-'); dash = true; }
+            }
+            return sb.ToString().Trim('-');
+        }
+
+        private static System.Collections.Generic.HashSet<string> PhotoWords(string slug)
+        {
+            var set = new System.Collections.Generic.HashSet<string>();
+            foreach (string w0 in slug.Split(new[] { '-' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                string w = w0;
+                if (w == "and" || w == "with" || w == "the" || w == "a" || w == "of") continue;
+                if (w == "yoghurt") w = "yogurt";
+                if (w == "lasagna") w = "lasagne";
+                if (w.Length > 3 && w.EndsWith("s") && !w.EndsWith("ss")) w = w.Substring(0, w.Length - 1);
+                set.Add(w);
+            }
+            return set;
+        }
+
+        // returns the path under Content/Images, or null
+        private static string FindPhotoByName(string itemName)
+        {
+            var files = GetPhotoFiles();
+            if (files.Count == 0 || string.IsNullOrWhiteSpace(itemName)) return null;
+
+            string alias;
+            if (PhotoAliases.TryGetValue(itemName.Trim(), out alias) && files.ContainsKey(alias))
+                return files[alias];
+            // same alias list, but ignoring "&" vs "and" and punctuation ("Yoghurt & Granola")
+            if (PhotoAliases.TryGetValue(PhotoSlug(itemName).Replace('-', ' '), out alias) && files.ContainsKey(alias))
+                return files[alias];
+
+            string slug = PhotoSlug(itemName);
+            if (files.ContainsKey(slug)) return files[slug];
+
+            var itemWords = PhotoWords(slug);
+            if (itemWords.Count == 0) return null;
+            string best = null; int bestCount = 0;
+            string only = null; int hits = 0;
+            foreach (var kv in files)
+            {
+                if (kv.Key.Equals("placeholder", StringComparison.OrdinalIgnoreCase)) continue;
+                var fileWords = PhotoWords(PhotoSlug(kv.Key));
+                if (fileWords.Count == 0) continue;
+                bool match = fileWords.IsSubsetOf(itemWords) || (itemWords.Count >= 2 && itemWords.IsSubsetOf(fileWords));
+                if (match && fileWords.Count > bestCount) { best = kv.Value; bestCount = fileWords.Count; }
+                if (itemWords.Count == 1 && itemWords.IsSubsetOf(fileWords)) { only = kv.Value; hits++; }
+            }
+            if (best != null) return best;
+            if (hits == 1) return only;   // one-word item, exactly one photo contains that word
+            return null;
+        }
+
+        // Always returns a usable URL (never null).
         public static string ResolveItemPhoto(string itemName, string dbImagePath)
         {
-            if (!string.IsNullOrWhiteSpace(dbImagePath)) return null; // caller uses the real DB image instead
-            foreach (var kv in StockPhotos)
-                if (itemName.IndexOf(kv.Key, StringComparison.OrdinalIgnoreCase) >= 0) return kv.Value;
-            // No keyword matched \u2014 pick a stable-but-varied fallback so
-            // unmatched items don't all show the exact same photo.
-            int hash = Math.Abs(itemName.ToLowerInvariant().GetHashCode());
-            return GenericFoodPhotos[hash % GenericFoodPhotos.Length];
+            string rel = FindPhotoByName(itemName);
+            if (rel != null) return VirtualPathUtility.ToAbsolute(ImagesRoot + rel);
+
+            if (!string.IsNullOrWhiteSpace(dbImagePath))
+            {
+                string wanted = System.IO.Path.GetFileNameWithoutExtension(dbImagePath.Trim());
+                string found;
+                if (GetPhotoFiles().TryGetValue(wanted, out found))
+                    return VirtualPathUtility.ToAbsolute(ImagesRoot + found);
+                // original behaviour: trust the database path
+                return VirtualPathUtility.ToAbsolute("~/Content/Images/menu/" + dbImagePath.Trim());
+            }
+            return VirtualPathUtility.ToAbsolute(PlaceholderImage);
         }
 
         // \u2500\u2500 MENU (public) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500

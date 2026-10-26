@@ -58,6 +58,52 @@
     <Content Include="Account\ManagerDashboard.aspx" />
     <Content Include="Cart.aspx" />
     <Content Include="Checkout.aspx" />
+    <Content Include="Content\Images\menu\menu\menu\americano.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\avocado-toast.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\bacon-and-egg-roll.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\bagel-with-cream-cheese.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\beef-burger.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\beef-lasagne.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\caramel-cheesecake.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\carrot-cake.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\cheese-and-tomato-omelette.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\cheese-garlic-bread.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\chicken-caesar-salad.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\chicken-curry-and-rice.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\chicken-wings.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\chocolate-brownie.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\chocolate-milkshake.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\chocolate-oreo-mousse.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\fish-and-chips.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\flat-white.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\french-toast.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\fruit-salad-bowl.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\full-english-breakfast.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\ginger-beer.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\ice-cream-sundae.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\iced-coffee.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\iced-tea.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\latte.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\lemon-meringue-pie.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\malva-pudding.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\milk-tart.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\mocha.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\nachos-with-cheese.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\onion-rings.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\pancakes-with-berries.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\placeholder.svg" />
+    <Content Include="Content\Images\menu\menu\menu\porridge-with-honey.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\qiezla-water-500ml.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\red-velvet-cupcake.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\rooibos-tea.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\samosas.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\sausage-roll.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\spring-rolls.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\strawberry-milkshake.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\tiramisu.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\toasted-blt.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\tuna-mayo-sandwich.jpg" />
+    <Content Include="Content\Images\menu\menu\menu\yogurt-parfait.jpg" />
     <Content Include="Content\Site.css" />
     <Content Include="Contact.aspx" />
     <Content Include="Default.aspx" />
@@ -313,6 +359,9 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="Site.Master" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Content\Images\menu\menu\menu\README.md" />
   </ItemGroup>
   <PropertyGroup>
     <VisualStudioVersion Condition="'$(VisualStudioVersion)' == ''">10.0</VisualStudioVersion>
