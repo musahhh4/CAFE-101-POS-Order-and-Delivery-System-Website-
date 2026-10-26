@@ -285,6 +285,33 @@ namespace Cafe101Website.Code
             return set;
         }
 
+        // Two words count as the same if equal, or (for longer words) one typo apart
+        // e.g. "omelet"/"omelette", "lasagna"/"lasagne", "samosa"/"samoosa".
+        private static bool SameWord(string a, string b)
+        {
+            if (a == b) return true;
+            if (a.Length < 5 || b.Length < 5 || Math.Abs(a.Length - b.Length) > 1) return false;
+            int i = 0, j = 0, diff = 0;
+            while (i < a.Length && j < b.Length)
+            {
+                if (a[i] == b[j]) { i++; j++; continue; }
+                if (++diff > 1) return false;
+                if (a.Length > b.Length) i++;
+                else if (b.Length > a.Length) j++;
+                else { i++; j++; }
+            }
+            return diff + (a.Length - i) + (b.Length - j) <= 1;
+        }
+
+        private static int CommonWords(System.Collections.Generic.HashSet<string> x, System.Collections.Generic.HashSet<string> y)
+        {
+            int n = 0;
+            foreach (string a in x)
+                foreach (string b in y)
+                    if (SameWord(a, b)) { n++; break; }
+            return n;
+        }
+
         // returns the path under Content/Images, or null
         private static string FindPhotoByName(string itemName)
         {
@@ -300,26 +327,41 @@ namespace Cafe101Website.Code
 
             string slug = PhotoSlug(itemName);
             if (files.ContainsKey(slug)) return files[slug];
+            return null;
+        }
 
-            var itemWords = PhotoWords(slug);
+        // Looser matching, used only after the exact name and the database ImagePath
+        // have both failed. Picks the photo sharing the most words with the item name.
+        private static string FindPhotoFuzzy(string itemName)
+        {
+            var files = GetPhotoFiles();
+            if (files.Count == 0 || string.IsNullOrWhiteSpace(itemName)) return null;
+            var itemWords = PhotoWords(PhotoSlug(itemName));
             if (itemWords.Count == 0) return null;
-            string best = null; int bestCount = 0;
-            string only = null; int hits = 0;
+
+            string best = null; double bestScore = 0; bool tie = false;
             foreach (var kv in files)
             {
                 if (kv.Key.Equals("placeholder", StringComparison.OrdinalIgnoreCase)) continue;
                 var fileWords = PhotoWords(PhotoSlug(kv.Key));
                 if (fileWords.Count == 0) continue;
-                bool match = fileWords.IsSubsetOf(itemWords) || (itemWords.Count >= 2 && itemWords.IsSubsetOf(fileWords));
-                if (match && fileWords.Count > bestCount) { best = kv.Value; bestCount = fileWords.Count; }
-                if (itemWords.Count == 1 && itemWords.IsSubsetOf(fileWords)) { only = kv.Value; hits++; }
+                int common = CommonWords(itemWords, fileWords);
+                if (common == 0) continue;
+                // every word of the smaller side must be found in the other side
+                if (common < Math.Min(itemWords.Count, fileWords.Count)) continue;
+                double score = common * 10.0 / (itemWords.Count + fileWords.Count - common)
+                             + (fileWords.Count > itemWords.Count ? 0 : 0.5);
+                if (score > bestScore) { best = kv.Value; bestScore = score; tie = false; }
+                else if (Math.Abs(score - bestScore) < 0.0001) tie = true;
             }
-            if (best != null) return best;
-            if (hits == 1) return only;   // one-word item, exactly one photo contains that word
-            return null;
+            // one-word item such as "Latte": only accept if unambiguous
+            if (itemWords.Count == 1 && tie) return null;
+            return best;
         }
 
         // Always returns a usable URL (never null).
+        // Order: 1) exact/alias name match  2) file named in the database ImagePath
+        //        3) fuzzy name match        4) placeholder
         public static string ResolveItemPhoto(string itemName, string dbImagePath)
         {
             string rel = FindPhotoByName(itemName);
@@ -327,13 +369,16 @@ namespace Cafe101Website.Code
 
             if (!string.IsNullOrWhiteSpace(dbImagePath))
             {
-                string wanted = System.IO.Path.GetFileNameWithoutExtension(dbImagePath.Trim());
+                string wanted = System.IO.Path.GetFileNameWithoutExtension(dbImagePath.Trim().Replace('\\', '/'));
                 string found;
-                if (GetPhotoFiles().TryGetValue(wanted, out found))
+                var files = GetPhotoFiles();
+                if (files.TryGetValue(wanted, out found) || files.TryGetValue(PhotoSlug(wanted), out found))
                     return VirtualPathUtility.ToAbsolute(ImagesRoot + found);
-                // original behaviour: trust the database path
-                return VirtualPathUtility.ToAbsolute("~/Content/Images/menu/" + dbImagePath.Trim());
             }
+
+            rel = FindPhotoFuzzy(itemName);
+            if (rel != null) return VirtualPathUtility.ToAbsolute(ImagesRoot + rel);
+
             return VirtualPathUtility.ToAbsolute(PlaceholderImage);
         }
 
