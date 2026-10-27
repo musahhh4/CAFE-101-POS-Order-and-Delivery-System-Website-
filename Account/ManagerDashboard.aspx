@@ -6,6 +6,7 @@
             <h2 style="margin:0;">Today's business status</h2>
             <div style="display:flex;gap:10px;flex-wrap:wrap;">
                 <a class="btn btn-outline" href="Reports.aspx" title="Sales trends, peak hours, and feedback">Reports</a>
+                <a class="btn btn-outline" href="CustomerManagement.aspx" title="Add, edit, or deactivate customers">Customers</a>
                 <a class="btn btn-outline" href="EmployeeManagement.aspx" title="Add, edit, or deactivate staff">Employees</a>
                 <a class="btn btn-primary" href="MenuManagement.aspx" title="Add, edit, or remove menu items">Manage menu items</a>
             </div>

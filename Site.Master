@@ -56,6 +56,7 @@
                         <li id="liTrackOrder" runat="server"><a runat="server" href="~/TrackOrder.aspx">Track Order</a></li>
                         <li id="liEmployees" runat="server" Visible="false"><a runat="server" href="~/Account/EmployeeManagement.aspx">Employees</a></li>
                         <li id="liReports" runat="server" Visible="false"><a runat="server" href="~/Account/Reports.aspx">Reports</a></li>
+                        <li id="liCustomers" runat="server" Visible="false"><a runat="server" href="~/Account/CustomerManagement.aspx">Customers</a></li>
                         <li id="liDeliveryQueue" runat="server" Visible="false"><a runat="server" href="~/Account/DeliveryDashboard.aspx">Delivery queue</a></li>
                         <li id="liStaffPortal" runat="server" Visible="false"><a runat="server" href="~/StaffUseFES.aspx">Staff portal</a></li>
                     </ul>

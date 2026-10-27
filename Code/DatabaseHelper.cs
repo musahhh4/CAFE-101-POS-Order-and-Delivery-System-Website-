@@ -983,7 +983,8 @@ namespace Cafe101Website.Code
         public static DataTable GetAllEmployees() =>
             GetDataTable(
                 "SELECT UserID, FirstName, LastName, Email, Phone, Role, IsActive " +
-                "FROM Users ORDER BY IsActive DESC, Role, FirstName");
+                "FROM Users WHERE ISNULL(Role,'') <> 'Customer' ORDER BY IsActive DESC, Role, FirstName");
+               
 
         public static int AddEmployee(string firstName, string lastName, string email, string phone,
             string role, string password) =>
@@ -1014,5 +1015,77 @@ namespace Cafe101Website.Code
             if (excludeUserId.HasValue) ps.Add(new SqlParameter("@id", excludeUserId.Value));
             return Convert.ToInt32(ExecuteScalar(sql, ps.ToArray())) > 0;
         }
+
+               // -- CUSTOMER MANAGEMENT (Manager CRUD on Users where Role='Customer') --
+        // Optional search matches name, email or phone.
+        public static DataTable GetAllCustomers(string search = null)
+        {
+            string sql = "SELECT UserID AS CustomerID, FirstName, LastName, Email, Phone, IsActive " +
+                         "FROM Users WHERE Role='Customer'";
+            var ps = new System.Collections.Generic.List<SqlParameter>();
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                sql += " AND (FirstName LIKE @s OR LastName LIKE @s OR (FirstName+' '+LastName) LIKE @s " +
+                       "OR Email LIKE @s OR Phone LIKE @s)";
+                ps.Add(new SqlParameter("@s", "%" + search.Trim() + "%"));
+            }
+            sql += " ORDER BY IsActive DESC, FirstName, LastName";
+            return GetDataTable(sql, ps.ToArray());
+        }
+
+        public static int AddCustomer(string firstName, string lastName, string email, string phone, string password) =>
+            Convert.ToInt32(ExecuteScalar(
+                "INSERT INTO Users (FirstName,LastName,Email,Phone,PasswordHash,Role,IsActive,CreatedAt) " +
+                "OUTPUT INSERTED.UserID VALUES (@fn,@ln,@e,@ph,@pw,'Customer',1,GETDATE())",
+                new SqlParameter("@fn", firstName), new SqlParameter("@ln", lastName),
+                new SqlParameter("@e", email), new SqlParameter("@ph", (object)phone ?? DBNull.Value),
+                new SqlParameter("@pw", HashPassword(password))));
+
+        public static void UpdateCustomer(int userId, string firstName, string lastName, string email, string phone) =>
+            ExecuteNonQuery(
+                "UPDATE Users SET FirstName=@fn, LastName=@ln, Email=@e, Phone=@ph " +
+                "WHERE UserID=@id AND Role='Customer'",
+                new SqlParameter("@fn", firstName), new SqlParameter("@ln", lastName),
+                new SqlParameter("@e", email), new SqlParameter("@ph", (object)phone ?? DBNull.Value),
+                new SqlParameter("@id", userId));
+
+        public static void SetCustomerActive(int userId, bool isActive) =>
+            ExecuteNonQuery("UPDATE Users SET IsActive=@a WHERE UserID=@id AND Role='Customer'",
+                new SqlParameter("@a", isActive), new SqlParameter("@id", userId));
+
+        // Random temporary password: 10 characters, at least one upper, lower and digit.
+        // Look-alike characters (0/O, 1/l/I) are left out so it is easy to read out loud.
+        public static string GenerateTemporaryPassword(int length = 10)
+        {
+            const string upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+            const string lower = "abcdefghijkmnopqrstuvwxyz";
+            const string digits = "23456789";
+            string all = upper + lower + digits;
+            var chars = new char[length];
+            using (var rng = RandomNumberGenerator.Create())
+            {
+                chars[0] = RandomChar(upper, rng);
+                chars[1] = RandomChar(lower, rng);
+                chars[2] = RandomChar(digits, rng);
+                for (int i = 3; i < length; i++) chars[i] = RandomChar(all, rng);
+                for (int i = length - 1; i > 0; i--)
+                {
+                    int j = RandomIndex(i + 1, rng);
+                    char t = chars[i]; chars[i] = chars[j]; chars[j] = t;
+                }
+            }
+            return new string(chars);
+        }
+
+        private static int RandomIndex(int max, RandomNumberGenerator rng)
+        {
+            var buf = new byte[4];
+            uint limit = uint.MaxValue - (uint.MaxValue % (uint)max);
+            uint v;
+            do { rng.GetBytes(buf); v = BitConverter.ToUInt32(buf, 0); } while (v >= limit);
+            return (int)(v % (uint)max);
+        }
+
+        private static char RandomChar(string set, RandomNumberGenerator rng) => set[RandomIndex(set.Length, rng)];
     }
 }
