@@ -24,7 +24,13 @@
                 <asp:TextBox ID="txtEmail" runat="server" TextMode="Email" />
                 <asp:RequiredFieldValidator runat="server" ControlToValidate="txtEmail" CssClass="field-error" Text="Required" Display="Dynamic" ValidationGroup="EmpForm" /></div>
             <div class="field"><label>Phone</label>
-                <asp:TextBox ID="txtPhone" runat="server" title="10-digit phone number" /></div>
+                <asp:TextBox ID="txtPhone" runat="server" CssClass="input" MaxLength="10" />
+                <asp:RegularExpressionValidator ID="revEmpPhone" runat="server"
+    ControlToValidate="txtPhone"
+    ValidationExpression="^0\d{9}$"
+    ErrorMessage="Phone must be 10 digits and start with 0."
+    ForeColor="Red" Display="Dynamic" />
+            </div>
         </div>
         <div class="grid grid-4" style="max-width:1160px;margin:0 auto 16px;align-items:end;">
             <div class="field"><label>Role</label>
@@ -68,5 +74,16 @@
             </asp:Repeater>
         </table>
         <asp:Label ID="lblEmpty" runat="server" CssClass="empty-state" Text="No employees yet." Visible="false" />
-    </section>
+    </section><script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var phone = document.getElementById('<%= txtPhone.ClientID %>');
+    if (!phone) return;
+
+    phone.addEventListener('input', function () {
+      var v = this.value.replace(/\D/g, '');  // removes anything that is not a digit
+      v = v.replace(/^[1-9]+/, '');           // the first digit must be 0
+      this.value = v.slice(0, 10);            // keeps only 10 digits
+    });
+  });
+    </script>
 </asp:Content>

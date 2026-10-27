@@ -453,21 +453,17 @@ namespace Cafe101Website.Code
         }
 
         // \u2500\u2500 ONLINE ORDERS (guest order-ahead + registered customer) \u2500\u2500\u2500
+
         public static int CreateOnlineOrder(string customerName, int? customerId, string orderType,
-            string deliveryAddress, string paymentMethod, decimal subtotal, decimal vat, decimal total,
+            string deliveryAddress, string paymentMethod, decimal subtotal, decimal vat,
+            decimal total, decimal discountAmount = 0m,
             string specialInstructions = null)
         {
-            // Every new order starts Unpaid, regardless of method. Cash/Card
-            // settle at handover (unchanged). "Online Payment" used to be
-            // marked Paid immediately here before a real payment gateway
-            // existed - now that PayFast is wired up, it only
-            // becomes Paid once PayFast actually confirms the payment
-            // (see PaymentReturn.aspx / PayFastNotify.ashx).
             return Convert.ToInt32(ExecuteScalar(
                 "INSERT INTO Orders (CustomerName,CustomerID,OrderType,DeliveryAddress,PaymentMethod," +
-                "PaymentStatus,Subtotal,VAT,TotalAmount,Status,SpecialInstructions) " +
+                "PaymentStatus,Subtotal,VAT,TotalAmount,DiscountAmount,Status,SpecialInstructions) " +
                 "OUTPUT INSERTED.OrderID " +
-                "VALUES (@cn,@cid,@ot,@da,@pm,'Unpaid',@sub,@vat,@tot,'Pending',@si)",
+                "VALUES (@cn,@cid,@ot,@da,@pm,'Unpaid',@sub,@vat,@tot,@discount,'Pending',@si)",
                 new SqlParameter("@si", (object)specialInstructions ?? DBNull.Value),
                 new SqlParameter("@cn", customerName),
                 new SqlParameter("@cid", customerId.HasValue ? (object)customerId.Value : DBNull.Value),
@@ -476,8 +472,10 @@ namespace Cafe101Website.Code
                 new SqlParameter("@pm", paymentMethod),
                 new SqlParameter("@sub", subtotal),
                 new SqlParameter("@vat", vat),
-                new SqlParameter("@tot", total)));
+                new SqlParameter("@tot", total),
+                new SqlParameter("@discount", discountAmount)));
         }
+
 
         // -- PAYMENT GATEWAY (PayFast) ----------------------------------
         public static DataTable GetOrderForPayment(int orderId) =>

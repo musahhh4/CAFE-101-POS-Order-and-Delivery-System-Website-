@@ -199,6 +199,7 @@
     </Compile>
     <Compile Include="Code\DatabaseHelper.cs" />
     <Compile Include="Code\CartApi.cs" />
+    <Compile Include="Code\DiscountHelper.cs" />
     <Compile Include="Code\ReportsData.cs" />
     <Compile Include="Code\WelcomeDiscount.cs" />
     <Compile Include="Contact.aspx.cs">

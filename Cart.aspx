@@ -24,7 +24,13 @@
                 </asp:Repeater>
             </table>
             <div style="max-width:720px;margin:0 auto;text-align:right;font-size:18px;font-weight:700;">
-                Total: R<asp:Label ID="lblTotal" runat="server" />
+                
+Subtotal: R<asp:Label ID="lblSubtotal" runat="server" />
+<br />
+Birthday Discount: R<asp:Label ID="lblBirthdayDiscount" runat="server" />
+<br />
+Total: R<asp:Label ID="lblTotal" runat="server" />
+
                 <div style="font-size:13px;font-weight:600;color:var(--success);"><%= SavingsText %></div>
             </div>
             <div style="max-width:720px;margin:20px auto;display:flex;gap:12px;justify-content:flex-end;">

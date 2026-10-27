@@ -13,10 +13,17 @@
             </div>
             <div class="field">
                 <label>Contact number</label>
-                <asp:TextBox ID="txtPhone" runat="server" title="Enter a 10-digit South African phone number" />
-                <asp:RequiredFieldValidator runat="server" ControlToValidate="txtPhone" CssClass="field-error" Text="Contact number is required" Display="Dynamic" />
-                <asp:RegularExpressionValidator runat="server" ControlToValidate="txtPhone" CssClass="field-error" Display="Dynamic"
-                    ValidationExpression="^[0-9]{10}$" Text="Phone number must be exactly 10 digits" />
+                <asp:TextBox ID="txtPhone" runat="server" CssClass="input" MaxLength="10" />
+                            <asp:RegularExpressionValidator ID="revCheckoutPhone" runat="server"
+    ControlToValidate="txtPhone"
+    ValidationExpression="^0\d{9}$"
+    ErrorMessage="Phone must be 10 digits and start with 0."
+    CssClass="field-error" Display="Dynamic" />
+<asp:RequiredFieldValidator runat="server"
+    ControlToValidate="txtPhone"
+    Text="Contact number is required"
+    CssClass="field-error" Display="Dynamic" />
+                
             </div>
             <div class="field">
                 <label>Fulfilment</label>
@@ -64,5 +71,16 @@
                 ToolTip="Submit your order for preparation &mdash; you can still cancel from My Orders before we start preparing it"
                 OnClientClick="return confirm('Place this order now?');" />
         </div>
-    </section>
+    </section><script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var phone = document.getElementById('<%= txtPhone.ClientID %>');
+    if (!phone) return;
+
+    phone.addEventListener('input', function () {
+      var v = this.value.replace(/\D/g, '');  // digits only
+      v = v.replace(/^[1-9]+/, '');           // first digit must be 0
+      this.value = v.slice(0, 10);            // max 10 digits
+    });
+  });
+    </script>
 </asp:Content>

@@ -57,8 +57,24 @@ namespace Cafe101Website
             rptSummary.DataBind();
             // South African pricing: menu prices already include 15% VAT,
             // so the total is simply the sum of the item prices.
+
             decimal total = lines.Sum(l => l.Subtotal);
-            lblTotal.Text = total.ToString("0.00");
+
+            int? customerId = null;
+            if (Session["Role"] != null &&
+                Session["Role"].ToString() == "Customer" &&
+                Session["UserId"] != null)
+            {
+                customerId = Convert.ToInt32(Session["UserId"]);
+            }
+
+            DateTime? dob = DiscountHelper.GetUserDob(customerId);
+
+            decimal birthdayDiscount =
+                DiscountHelper.GetBirthdayDiscount(dob, total);
+
+            lblTotal.Text = (total - birthdayDiscount).ToString("0.00");
+
         }
 
         protected void ddlFulfilment_Changed(object sender, EventArgs e)
@@ -118,19 +134,34 @@ namespace Cafe101Website
                 var offer = WelcomeDiscount.ForSession(Session);
                 var lines = WelcomeDiscount.PriceLines(cart, offer?.Percent ?? 0);
 
-                decimal total = lines.Sum(l => l.Subtotal);
-                decimal subtotal = total;
-                decimal vat = Math.Round(total * 15m / 115m, 2);
+
+                decimal subtotal = lines.Sum(l => l.Subtotal);
 
                 int? customerId = null;
-                if (Session["Role"] != null && Session["Role"].ToString() == "Customer")
-                    customerId = (int)Session["UserId"];
+                if (Session["Role"] != null &&
+                    Session["Role"].ToString() == "Customer" &&
+                    Session["UserId"] != null)
+                {
+                    customerId = Convert.ToInt32(Session["UserId"]);
+                }
+
+                DateTime? dob = DiscountHelper.GetUserDob(customerId);
+
+                decimal discountAmount =
+                    DiscountHelper.GetBirthdayDiscount(dob, subtotal);
+
+                decimal total = subtotal - discountAmount;
+                decimal vat = Math.Round(total * 15m / 115m, 2);
+
+
+
 
                 int orderId = DatabaseHelper.CreateOnlineOrder(
                     txtName.Text.Trim(), customerId, ddlFulfilment.SelectedValue,
                     ddlFulfilment.SelectedValue == "Delivery" ? txtAddress.Text.Trim() : null,
-                    ddlPayment.SelectedValue, subtotal, vat, total,
+                    ddlPayment.SelectedValue, subtotal, vat, total, discountAmount,
                     string.IsNullOrWhiteSpace(txtSpecial.Text) ? null : txtSpecial.Text.Trim());
+
 
                 foreach (var line in lines)
                     DatabaseHelper.AddOnlineOrderItem(orderId, line.ItemID, line.Name, line.Quantity, line.Price);

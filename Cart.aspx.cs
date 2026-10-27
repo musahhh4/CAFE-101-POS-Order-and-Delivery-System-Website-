@@ -64,7 +64,21 @@ namespace Cafe101Website
             pnlEmpty.Visible = false;
             rptCart.DataSource = lines;
             rptCart.DataBind();
-            lblTotal.Text = lines.Sum(l => l.Subtotal).ToString("0.00");
+
+
+            decimal subtotal = lines.Sum(l => l.Subtotal);
+
+            object userId = Session["UserID"];
+            DateTime? dob = DiscountHelper.GetUserDob(userId);
+
+            decimal birthdayDiscount =
+                DiscountHelper.GetBirthdayDiscount(dob, subtotal);
+
+            lblSubtotal.Text = subtotal.ToString("0.00");
+            lblBirthdayDiscount.Text = birthdayDiscount.ToString("0.00");
+            lblTotal.Text = (subtotal - birthdayDiscount).ToString("0.00");
+
+
         }
 
         protected void rptCart_ItemCommand(object source, System.Web.UI.WebControls.RepeaterCommandEventArgs e)
