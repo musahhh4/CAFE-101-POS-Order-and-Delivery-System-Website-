@@ -1,4 +1,7 @@
 ﻿using System;
+using System.Configuration;
+using System.Data.SqlClient;
+using System.Globalization;
 using Cafe101Website.Code;
 
 namespace Cafe101Website.Account
@@ -186,6 +189,7 @@ namespace Cafe101Website.Account
                             txtLast.Text = row["LastName"].ToString();
                             txtEmail.Text = row["Email"].ToString();
                             txtPhone.Text = row["Phone"].ToString();
+                            LoadDOB(customerId);
                             lblFormTitle.Text = "Editing " + row["FirstName"] + " " + row["LastName"];
                             btnSave.Text = "Save changes";
                             btnCancelEdit.Visible = true;
@@ -195,6 +199,59 @@ namespace Cafe101Website.Account
                 }
                 catch (Exception ex) { Logger.LogError("Account.CustomerManagement.Edit", ex); }
             }
+        }
+        private void LoadDOB(int userId)
+        {
+            string cs = ConfigurationManager.ConnectionStrings["Cafe101DB"].ConnectionString;
+            using (var con = new SqlConnection(cs))
+            using (var cmd = new SqlCommand("SELECT DOB FROM Users WHERE UserID = @id", con))
+            {
+                cmd.Parameters.AddWithValue("@id", userId);
+                con.Open();
+                object result = cmd.ExecuteScalar();
+
+                hfUserId.Value = userId.ToString();
+                txtDOB.Text = (result != null && result != DBNull.Value)
+                    ? ((DateTime)result).ToString("yyyy-MM-dd")
+                    : "";
+            }
+        }
+
+        protected void btnSaveDOB_Click(object sender, EventArgs e)
+        {
+            // Only staff may change a DOB
+            if (!(User.IsInRole("Manager") || User.IsInRole("Employee")))
+            {
+                lblDOBMessage.Text = "You are not allowed to do this.";
+                return;
+            }
+
+            if (string.IsNullOrEmpty(hfUserId.Value))
+            {
+                lblDOBMessage.Text = "Click Edit on a customer first.";
+                return;
+            }
+
+            // Valid date, not in the future
+            if (!DateTime.TryParseExact(txtDOB.Text, "yyyy-MM-dd",
+                    CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime dob)
+                || dob > DateTime.Today)
+            {
+                lblDOBMessage.Text = "Please enter a valid date of birth.";
+                return;
+            }
+
+            string cs = ConfigurationManager.ConnectionStrings["Cafe101DB"].ConnectionString;
+            using (var con = new SqlConnection(cs))
+            using (var cmd = new SqlCommand("UPDATE Users SET DOB = @dob WHERE UserID = @id", con))
+            {
+                cmd.Parameters.AddWithValue("@dob", dob);
+                cmd.Parameters.AddWithValue("@id", int.Parse(hfUserId.Value));
+                con.Open();
+                cmd.ExecuteNonQuery();
+            }
+
+            lblDOBMessage.Text = "Date of birth saved.";
         }
     }
 }

@@ -111,4 +111,14 @@
     });
     </script>
 
-</asp:Content>
+<asp:HiddenField ID="hfUserId" runat="server" />
+
+<asp:Label AssociatedControlID="txtDOB" runat="server" Text="Date of birth" />
+<asp:TextBox ID="txtDOB" runat="server" TextMode="Date" />
+<asp:RequiredFieldValidator ID="rfvDOB" runat="server"
+    ControlToValidate="txtDOB" ErrorMessage="Date of birth is required."
+    ForeColor="Red" Display="Dynamic" ValidationGroup="DOB" />
+
+<asp:Button ID="btnSaveDOB" runat="server" Text="Save DOB"
+    OnClick="btnSaveDOB_Click" ValidationGroup="DOB" />
+<asp:Label ID="lblDOBMessage" runat="server" /></asp:Content>
