@@ -44,6 +44,26 @@ namespace Cafe101Website.Code
             Send(toAddress, "Reset your Cafe101 password", html);
         }
 
+        public static void SendCustomerWelcomeEmail(string toAddress, string toName, string tempPassword)
+        {
+            string baseUrl = ConfigurationManager.AppSettings["Site:BaseUrl"] ?? "";
+            string html =
+                "<div style=\"font-family:Arial,sans-serif;max-width:480px;margin:0 auto;\">" +
+                "<h2 style=\"color:#58301A;\">Cafe101</h2>" +
+                "<p>Hi " + WebUtility.HtmlEncode(toName) + ",</p>" +
+                "<p>An account has been created for you at Cafe101. Use these details to log in:</p>" +
+                "<p><strong>Email:</strong> " + WebUtility.HtmlEncode(toAddress) + "<br />" +
+                "<strong>Temporary password:</strong> " + WebUtility.HtmlEncode(tempPassword) + "</p>" +
+                "<p style=\"margin:28px 0;\"><a href=\"" + baseUrl.TrimEnd('/') + "/Login.aspx\" " +
+                "style=\"background:#C49A52;color:#120B05;padding:12px 28px;border-radius:30px;" +
+                "text-decoration:none;font-weight:bold;\">Log in</a></p>" +
+                "<p style=\"color:#8A6F52;font-size:13px;\">For your security, please change your password " +
+                "after you log in. If you weren't expecting this email, you can ignore it.</p>" +
+                "</div>";
+
+            Send(toAddress, "Your Cafe101 account", html);
+        }
+
         public static void SendOrderStatusEmail(string toAddress, string toName, int orderId, string friendlyStatus)
         {
             if (string.IsNullOrWhiteSpace(toAddress)) return;

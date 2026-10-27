@@ -82,6 +82,7 @@ namespace Cafe101Website
                     liFAQ.Visible = false;
                     liEmployees.Visible = true;
                     liReports.Visible = true;
+                    liCustomers.Visible = true;
                     liDeliveryQueue.Visible = false;
                     liStaffPortal.Visible = false;
                     break;
@@ -91,6 +92,7 @@ namespace Cafe101Website
                     liAbout.Visible = false;
                     liFAQ.Visible = false;
                     liEmployees.Visible = false;
+                    liCustomers.Visible = false;
                     liReports.Visible = false;
                     liDeliveryQueue.Visible = true;
                     liStaffPortal.Visible = false;
@@ -103,6 +105,7 @@ namespace Cafe101Website
                     liFAQ.Visible = false;
                     liEmployees.Visible = false;
                     liReports.Visible = false;
+                    liCustomers.Visible = false;
                     liDeliveryQueue.Visible = false;
                     liStaffPortal.Visible = true;
                     break;
@@ -113,6 +116,7 @@ namespace Cafe101Website
                     liFAQ.Visible = true;
                     liEmployees.Visible = false;
                     liReports.Visible = false;
+                    liCustomers.Visible = false;
                     liDeliveryQueue.Visible = false;
                     liStaffPortal.Visible = false;
                     break;
