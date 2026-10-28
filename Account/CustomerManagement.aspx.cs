@@ -72,6 +72,20 @@ namespace Cafe101Website.Account
             string last = txtLast.Text.Trim();
             string email = txtEmail.Text.Trim();
             string phone = txtPhone.Text.Trim();
+            DateTime dob = default(DateTime);
+            if (!EditingCustomerId.HasValue)
+            {
+                string dobText = (txtDOB.Text ?? "").Trim().Replace("/", "-");
+
+                if (!DateTime.TryParseExact(dobText, "yyyy-MM-dd",
+                        System.Globalization.CultureInfo.InvariantCulture,
+                        System.Globalization.DateTimeStyles.None, out dob)
+                    || dob > DateTime.Today || dob.Year < 1900)
+                {
+                    ShowError("Please enter a valid date of birth.");
+                    return;
+                }
+            }
 
             if (DatabaseHelper.EmployeeEmailInUse(email, EditingCustomerId))
             {
@@ -106,7 +120,7 @@ namespace Cafe101Website.Account
             string tempPassword = DatabaseHelper.GenerateTemporaryPassword();
             try
             {
-                DatabaseHelper.AddCustomer(first, last, email, phone, tempPassword);
+                DatabaseHelper.AddCustomer(first, last, email, phone, tempPassword, dob);
             }
             catch (Exception ex)
             {

@@ -1031,13 +1031,14 @@ namespace Cafe101Website.Code
             return GetDataTable(sql, ps.ToArray());
         }
 
-        public static int AddCustomer(string firstName, string lastName, string email, string phone, string password) =>
-            Convert.ToInt32(ExecuteScalar(
-                "INSERT INTO Users (FirstName,LastName,Email,Phone,PasswordHash,Role,IsActive,CreatedAt) " +
-                "OUTPUT INSERTED.UserID VALUES (@fn,@ln,@e,@ph,@pw,'Customer',1,GETDATE())",
-                new SqlParameter("@fn", firstName), new SqlParameter("@ln", lastName),
-                new SqlParameter("@e", email), new SqlParameter("@ph", (object)phone ?? DBNull.Value),
-                new SqlParameter("@pw", HashPassword(password))));
+        public static int AddCustomer(string firstName, string lastName, string email, string phone, string password, DateTime dateOfBirth) =>
+     Convert.ToInt32(ExecuteScalar(
+         "INSERT INTO Users (FirstName,LastName,Email,Phone,PasswordHash,Role,IsActive,CreatedAt,DateOfBirth) " +
+         "OUTPUT INSERTED.UserID VALUES (@fn,@ln,@e,@ph,@pw,'Customer',1,GETDATE(),@dob)",
+         new SqlParameter("@fn", firstName), new SqlParameter("@ln", lastName),
+         new SqlParameter("@e", email), new SqlParameter("@ph", (object)phone ?? DBNull.Value),
+         new SqlParameter("@pw", HashPassword(password)),
+         new SqlParameter("@dob", dateOfBirth.Date)));
 
         public static void UpdateCustomer(int userId, string firstName, string lastName, string email, string phone) =>
             ExecuteNonQuery(

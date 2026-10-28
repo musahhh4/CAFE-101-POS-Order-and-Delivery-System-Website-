@@ -1,4 +1,6 @@
+using System.Data;
 using System;
+using System.Linq;
 using Cafe101Website.Code;
 
 namespace Cafe101Website.Account
@@ -16,12 +18,32 @@ namespace Cafe101Website.Account
             if (!AccessControl.Require(this, "Manager", "Owner")) return;
             if (!IsPostBack) BindEmployees();
         }
-
-        void BindEmployees()
+        void BindEmployees(string search = "")
         {
             try
             {
                 var dt = DatabaseHelper.GetAllEmployees();
+
+                if (!string.IsNullOrWhiteSpace(search))
+                {
+                    string[] searchCols = { "FirstName", "LastName", "Email", "Phone", "Role" };
+                    var filtered = dt.Clone();
+
+                    foreach (DataRow row in dt.Rows)
+                    {
+                        foreach (string col in searchCols)
+                        {
+                            if (dt.Columns.Contains(col) && row[col] != DBNull.Value &&
+                                row[col].ToString().IndexOf(search.Trim(), StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                filtered.ImportRow(row);
+                                break;
+                            }
+                        }
+                    }
+                    dt = filtered;
+                }
+
                 rptEmployees.DataSource = dt;
                 rptEmployees.DataBind();
                 lblCount.Text = dt.Rows.Count.ToString();
@@ -35,13 +57,22 @@ namespace Cafe101Website.Account
             }
         }
 
+        protected void btnSearch_Click(object sender, EventArgs e)
+        {
+            BindEmployees(txtSearch.Text.Trim());
+        }
+
+        protected void btnClear_Click(object sender, EventArgs e)
+        {
+            txtSearch.Text = "";
+            BindEmployees();
+        }
+
         void ClearForm()
         {
             EditingUserId = null;
             txtFirst.Text = ""; txtLast.Text = ""; txtEmail.Text = ""; txtPhone.Text = "";
             ddlRole.SelectedIndex = 0;
-            txtPassword.Text = "";
-            pnlPasswordField.Visible = true;
             lblFormTitle.Text = "Add a new employee";
             btnSave.Text = "Add employee";
             btnCancelEdit.Visible = false;
@@ -54,6 +85,41 @@ namespace Cafe101Website.Account
             lblMessage.Text = message;
         }
 
+        static int RandomInt(int max)
+        {
+            using (var rng = new System.Security.Cryptography.RNGCryptoServiceProvider())
+            {
+                var buf = new byte[4];
+                uint limit = uint.MaxValue - (uint.MaxValue % (uint)max);
+                uint v;
+                do { rng.GetBytes(buf); v = BitConverter.ToUInt32(buf, 0); } while (v >= limit);
+                return (int)(v % (uint)max);
+            }
+        }
+
+        static string GeneratePassword(int length = 10)
+        {
+            const string upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+            const string lower = "abcdefghijkmnopqrstuvwxyz";
+            const string digits = "23456789";
+            const string symbols = "!@#$%&*";
+            string all = upper + lower + digits + symbols;
+
+            var chars = new System.Collections.Generic.List<char> {
+        upper[RandomInt(upper.Length)],
+        lower[RandomInt(lower.Length)],
+        digits[RandomInt(digits.Length)],
+        symbols[RandomInt(symbols.Length)]
+    };
+            while (chars.Count < length) chars.Add(all[RandomInt(all.Length)]);
+
+            for (int i = chars.Count - 1; i > 0; i--)
+            {
+                int j = RandomInt(i + 1);
+                var t = chars[i]; chars[i] = chars[j]; chars[j] = t;
+            }
+            return new string(chars.ToArray());
+        }
         protected void btnSave_Click(object sender, EventArgs e)
         {
             if (!Page.IsValid) return;
@@ -72,22 +138,36 @@ namespace Cafe101Website.Account
                     DatabaseHelper.UpdateEmployee(EditingUserId.Value, txtFirst.Text.Trim(), txtLast.Text.Trim(),
                         email, txtPhone.Text.Trim(), ddlRole.SelectedValue);
                     lblMessage.Text = $"{txtFirst.Text.Trim()} {txtLast.Text.Trim()} was updated.";
+                    lblMessage.CssClass = "alert alert-success";
                 }
                 else
                 {
-                    if (string.IsNullOrWhiteSpace(txtPassword.Text) || txtPassword.Text.Length < 8)
-                    {
-                        ShowError("Please set a temporary password of at least 8 characters for the new employee.");
-                        return;
-                    }
-                    DatabaseHelper.AddEmployee(txtFirst.Text.Trim(), txtLast.Text.Trim(), email,
-                        txtPhone.Text.Trim(), ddlRole.SelectedValue, txtPassword.Text);
-                    lblMessage.Text = $"{txtFirst.Text.Trim()} {txtLast.Text.Trim()} was added as {ddlRole.SelectedItem.Text}.";
-                }
+                    string tempPassword = GeneratePassword(10);
+                    string fullName = txtFirst.Text.Trim() + " " + txtLast.Text.Trim();
 
+                    DatabaseHelper.AddEmployee(txtFirst.Text.Trim(), txtLast.Text.Trim(), email,
+                        txtPhone.Text.Trim(), ddlRole.SelectedValue, tempPassword);
+
+                    try
+                    {
+                        EmailService.SendStaffWelcomeEmail(email, txtFirst.Text.Trim(), tempPassword);
+
+                        lblMessage.Text = fullName + " was added as " + ddlRole.SelectedItem.Text +
+                            ". The temporary password has been sent to " + email + ".";
+                        lblMessage.CssClass = "alert alert-success";
+                    }
+                    catch (Exception mailEx)
+                    {
+                        Logger.LogError("Account.EmployeeManagement.SendPasswordEmail", mailEx);
+
+                        lblMessage.Text = fullName + " was added as " + ddlRole.SelectedItem.Text +
+                            ", but the temporary password could NOT be sent to " + email +
+                            ". Please check the email address or try again.";
+                        lblMessage.CssClass = "alert alert-danger";
+                    }
+                }
                 lblMessage.Visible = true;
-                lblMessage.CssClass = "alert alert-success";
-                ClearForm();
+               ClearForm();
                 BindEmployees();
             }
             catch (Exception ex)
@@ -143,7 +223,6 @@ namespace Cafe101Website.Account
                             txtEmail.Text = row["Email"].ToString();
                             txtPhone.Text = row["Phone"].ToString();
                             ddlRole.SelectedValue = row["Role"].ToString();
-                            pnlPasswordField.Visible = false; // editing never changes the password here
                             lblFormTitle.Text = "Editing " + row["FirstName"] + " " + row["LastName"];
                             btnSave.Text = "Save changes";
                             btnCancelEdit.Visible = true;

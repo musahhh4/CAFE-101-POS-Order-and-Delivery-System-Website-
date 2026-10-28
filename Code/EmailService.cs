@@ -25,7 +25,21 @@ namespace Cafe101Website.Code
         static string ApiKey => ConfigurationManager.AppSettings["Resend:ApiKey"];
         static string FromAddress => ConfigurationManager.AppSettings["Resend:FromAddress"] ?? "Cafe101 <onboarding@resend.dev>";
         const string ApiUrl = "https://api.resend.com/emails";
+        public static void SendStaffWelcomeEmail(string toAddress, string toName, string tempPassword)
+        {
+            string html =
+                "<div style=\"font-family:Arial,sans-serif;max-width:480px;margin:0 auto;\">" +
+                "<h2 style=\"color:#58301A;\">Café101</h2>" +
+                "<p>Hi " + WebUtility.HtmlEncode(toName) + ",</p>" +
+                "<p>Your staff account has been created.</p>" +
+                "<p>Email: <b>" + WebUtility.HtmlEncode(toAddress) + "</b><br/>" +
+                "Temporary password: <b style=\"font-family:monospace;font-size:16px;\">" +
+                WebUtility.HtmlEncode(tempPassword) + "</b></p>" +
+                "<p>Please log in and change your password right away.</p>" +
+                "</div>";
 
+            Send(toAddress, "Your Café101 staff account", html);
+        }
         public static void SendPasswordResetEmail(string toAddress, string toName, string resetUrl)
         {
             string html =

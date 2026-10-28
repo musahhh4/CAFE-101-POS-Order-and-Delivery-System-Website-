@@ -30,10 +30,20 @@
     TextMode="SingleLine" />
 
             </div>
+                        <div class="field">
+                <label>Date of birth</label>
+                <asp:TextBox ID="txtDOB" runat="server" TextMode="Date" CssClass="input" />
+                <asp:RequiredFieldValidator ID="rfvDOB" runat="server" ControlToValidate="txtDOB"
+                    CssClass="field-error" Text="Required" Display="Dynamic" ValidationGroup="CustForm" />
+            </div>
         </div>
-        <div style="max-width:1160px;margin:0 auto;display:flex;gap:12px;">
+        <div style="max-width:1160px;margin:0 auto;display:flex;gap:24px;align-items:center;">
             <asp:Button ID="btnSave" runat="server" Text="Add customer" CssClass="btn btn-primary" OnClick="btnSave_Click" ValidationGroup="CustForm" />
             <asp:Button ID="btnCancelEdit" runat="server" Text="Cancel edit" CssClass="btn btn-outline" OnClick="btnCancelEdit_Click" Visible="false" CausesValidation="false" />
+                    <div class="field">
+            <label>Password</label>
+            <div class="muted">A 10-character temporary password will be generated and emailed to the customer.</div>
+        </div>
         </div>
     </section>
 
@@ -113,11 +123,6 @@
 
 <asp:HiddenField ID="hfUserId" runat="server" />
 
-<asp:Label AssociatedControlID="txtDOB" runat="server" Text="Date of birth" />
-<asp:TextBox ID="txtDOB" runat="server" TextMode="Date" />
-<asp:RequiredFieldValidator ID="rfvDOB" runat="server"
-    ControlToValidate="txtDOB" ErrorMessage="Date of birth is required."
-    ForeColor="Red" Display="Dynamic" ValidationGroup="DOB" />
 
 <asp:Button ID="btnSaveDOB" runat="server" Text="Save DOB"
     OnClick="btnSaveDOB_Click" ValidationGroup="DOB" />

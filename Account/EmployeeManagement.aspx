@@ -41,8 +41,10 @@
                     <asp:ListItem Text="Manager" Value="Manager" />
                     <asp:ListItem Text="Owner" Value="Owner" />
                 </asp:DropDownList></div>
-            <div class="field" id="pnlPasswordField" runat="server"><label>Temporary password</label>
-                <asp:TextBox ID="txtPassword" runat="server" TextMode="Password" title="At least 8 characters" /></div>
+            <div class="field">
+    <label>Password</label>
+    <div class="muted">A 10-character temporary password will be generated and emailed to the employee.</div>
+</div>
         </div>
         <div style="max-width:1160px;margin:0 auto;display:flex;gap:12px;">
             <asp:Button ID="btnSave" runat="server" Text="Add employee" CssClass="btn btn-primary" OnClick="btnSave_Click" ValidationGroup="EmpForm" />
@@ -52,6 +54,14 @@
 
     <section class="section">
         <h3 style="text-align:left;max-width:1160px;margin:0 auto 16px;">Staff (<asp:Label ID="lblCount" runat="server" />)</h3>
+            <div style="display:flex;gap:12px;max-width:1160px;margin:0 auto 16px;">
+        <asp:TextBox ID="txtSearch" runat="server" CssClass="input" style="flex:1;"
+            placeholder="Search by name, email, phone or role" />
+        <asp:Button ID="btnSearch" runat="server" Text="Search" CssClass="btn btn-primary"
+            OnClick="btnSearch_Click" CausesValidation="false" />
+        <asp:Button ID="btnClear" runat="server" Text="Clear" CssClass="btn btn-outline"
+            OnClick="btnClear_Click" CausesValidation="false" />
+    </div>
         <table style="max-width:1160px;margin:0 auto;">
             <tr><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Status</th><th colspan="2"></th></tr>
             <asp:Repeater ID="rptEmployees" runat="server" OnItemCommand="rptEmployees_ItemCommand">
