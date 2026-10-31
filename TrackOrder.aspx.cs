@@ -44,6 +44,8 @@ namespace Cafe101Website
 
                 lblOrderId.Text = orderId.ToString();
                 lblType.Text = orderType == "Delivery" ? "Delivery" : "Collection";
+                if (!(row["ScheduledText"] is DBNull))
+                    lblType.Text += " - scheduled for " + row["ScheduledText"];
                 lblTime.Text = row["OrderTime"].ToString();
                 lblTotal.Text = Convert.ToDecimal(row["TotalAmount"]).ToString("0.00");
 

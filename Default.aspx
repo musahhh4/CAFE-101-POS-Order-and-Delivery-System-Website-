@@ -12,6 +12,7 @@
             <div class="hero-ctas">
                 <a class="btn btn-primary btn-pulse" href="Menu.aspx">Order now &rarr;</a>
                 <a class="btn btn-outline" href="Menu.aspx">View menu</a>
+                <a class="btn btn-schedule" href="Menu.aspx">&#9200; Order for later</a>
                 <a id="lnkOrderHistory" runat="server" class="btn btn-outline" href="~/OrderHistory.aspx" visible="false">&#128220; My order history</a>
             </div>
             <div class="hero-stats">
@@ -22,6 +23,17 @@
         </div>
         <div class="hero-photo">
             <img src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=700&q=70" alt="Freshly prepared Caf&eacute;101 meal" />
+        </div>
+    </section>
+
+    <section class="section" style="padding-bottom:0;">
+        <div class="plan-banner">
+            <span class="plan-icon">&#9200;</span>
+            <div>
+                <strong>Order ahead &mdash; skip the queue</strong><br />
+                <span class="plan-sub">Choose your food now and schedule it for collection or delivery at the time that suits you &mdash; tomorrow or any weekday this week.</span>
+            </div>
+            <a class="btn btn-schedule" href="Menu.aspx">Schedule an order &rarr;</a>
         </div>
     </section>
 

@@ -56,6 +56,8 @@ namespace Cafe101Website.Account
         {
             try
             {
+                DatabaseHelper.AddOrderNotification(orderId, "Order #" + orderId + " is " + (newStatus == "OutForDelivery" ? "out for delivery" : "delivered") + ".");
+
                 var order = DatabaseHelper.GetOrderForPayment(orderId);
                 if (order.Rows.Count == 0) return;
                 string email = order.Rows[0]["CustomerEmail"].ToString();

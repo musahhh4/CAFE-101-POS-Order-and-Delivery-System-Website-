@@ -7,6 +7,24 @@
             <asp:Label ID="lblError" runat="server" CssClass="alert alert-danger" Visible="false" style="display:block;" />
 
             <div class="field">
+                <label>When do you want it?</label>
+                <asp:RadioButtonList ID="rblWhen" runat="server" AutoPostBack="true" OnSelectedIndexChanged="rblWhen_Changed"
+                    RepeatLayout="Flow" CssClass="when-choice">
+                    <asp:ListItem Value="ASAP" Selected="True" Text="As soon as possible" />
+                    <asp:ListItem Value="Later" Text="Schedule for later" />
+                </asp:RadioButtonList>
+            </div>
+            <asp:Panel ID="pnlSchedule" runat="server" Visible="false" CssClass="field schedule-box">
+                <label>Date</label>
+                <asp:TextBox ID="txtScheduleDate" runat="server" TextMode="Date" />
+                <label style="margin-top:10px;">Time</label>
+                <asp:DropDownList ID="ddlScheduleTime" runat="server" />
+                <p style="font-size:12.5px;color:var(--sub);margin-top:8px;">
+                    We're open Monday&ndash;Friday, 07:00&ndash;17:00. Choose a time at least 45 minutes from now, up to 7 days ahead.
+                </p>
+            </asp:Panel>
+
+            <div class="field">
                 <label>Full name</label>
                 <asp:TextBox ID="txtName" runat="server" />
                 <asp:RequiredFieldValidator runat="server" ControlToValidate="txtName" CssClass="field-error" Text="Name is required" Display="Dynamic" />
@@ -29,7 +47,7 @@
                 <label>Fulfilment</label>
                 <asp:DropDownList ID="ddlFulfilment" runat="server" AutoPostBack="true" OnSelectedIndexChanged="ddlFulfilment_Changed">
                     <asp:ListItem Text="Collect on campus" Value="Takeaway" />
-                    <asp:ListItem Text="Delivery" Value="Delivery" />
+                    <asp:ListItem Text="Delivery (+R35.00 delivery fee)" Value="Delivery" />
                 </asp:DropDownList>
             </div>
             <asp:Panel ID="pnlDelivery" runat="server" Visible="false" CssClass="field">
@@ -62,10 +80,13 @@
                     </ItemTemplate>
                 </asp:Repeater>
             </table>
-            <p style="text-align:right;">
+            <div style="text-align:right;margin-bottom:16px;">
+               <div>Items: R<asp:Label ID="lblItemsTotal" runat="server" /></div>
+               <div>Delivery fee: <asp:Label ID="lblFee" runat="server" /></div>
                <strong>Total: R<asp:Label ID="lblTotal" runat="server" /></strong><br/>
                <span style="font-size:13px;font-weight:600;color:var(--success);"><%= SavingsText %></span><br/>
-               <small>All prices include VAT</small></p>
+               <small>All prices include VAT</small>
+            </div>
 
             <asp:Button ID="btnPlaceOrder" runat="server" Text="Place order" CssClass="btn btn-primary btn-full" OnClick="btnPlaceOrder_Click"
                 ToolTip="Submit your order for preparation &mdash; you can still cancel from My Orders before we start preparing it"
@@ -74,13 +95,13 @@
     </section><script>
   document.addEventListener('DOMContentLoaded', function () {
     var phone = document.getElementById('<%= txtPhone.ClientID %>');
-    if (!phone) return;
+      if (!phone) return;
 
-    phone.addEventListener('input', function () {
-      var v = this.value.replace(/\D/g, '');  // digits only
-      v = v.replace(/^[1-9]+/, '');           // first digit must be 0
-      this.value = v.slice(0, 10);            // max 10 digits
-    });
+      phone.addEventListener('input', function () {
+          var v = this.value.replace(/\D/g, '');  // digits only
+          v = v.replace(/^[1-9]+/, '');           // first digit must be 0
+          this.value = v.slice(0, 10);            // max 10 digits
+      });
   });
     </script>
 </asp:Content>

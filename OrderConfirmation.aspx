@@ -5,6 +5,7 @@
         <asp:Panel ID="pnlFound" runat="server">
             <h2>Thank you &mdash; your order is confirmed</h2>
             <p class="lede">Order #<asp:Label ID="lblOrderId" runat="server" /></p>
+            <p><asp:Label ID="lblSchedule" runat="server" Visible="false" style="font-weight:700;" /></p>
             <p>Keep this order number to track your order at any time.</p>
             <p style="font-size:20px;font-weight:700;">Total: R<asp:Label ID="lblTotal" runat="server" /></p>
             <a class="btn btn-primary" runat="server" ID="lnkTrack">Track this order</a>

@@ -105,24 +105,6 @@ namespace Cafe101Website.Account
         protected global::System.Web.UI.WebControls.Label lblNoLowStock;
 
         /// <summary>
-        /// rptDelivery control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Repeater rptDelivery;
-
-        /// <summary>
-        /// lblDeliveryEmpty control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Label lblDeliveryEmpty;
-
-        /// <summary>
         /// rptCollection control.
         /// </summary>
         /// <remarks>

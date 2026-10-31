@@ -5,6 +5,14 @@
     <section class="section reveal" style="padding-bottom:0;">
         <h2>Our menu</h2>
         <p class="lede">Prices in South African Rand &middot; updated live from our kitchen</p>
+
+        <div class="plan-banner">
+            <span class="plan-icon">&#9200;</span>
+            <div>
+                <strong>Plan ahead &mdash; order for later</strong><br />
+                <span class="plan-sub">Add your food to the cart, then pick a collection or delivery time at checkout &mdash; up to 7 days ahead (Mon&ndash;Fri).</span>
+            </div>
+        </div>
         <%= WelcomeBanner %>
 
         <div class="cat-pills" id="catPills">
@@ -140,8 +148,8 @@
                     if (res.ok) {
                         box.dataset.qty = res.qty;
                         showToast(res.qty === 0 ? '\uD83D\uDDD1\uFE0F' : '\uD83D\uDED2',
-                                  res.qty === 0 ? 'Removed from cart' : (isFirstAdd ? 'Added to cart' : 'Cart updated'),
-                                  box.dataset.name);
+                            res.qty === 0 ? 'Removed from cart' : (isFirstAdd ? 'Added to cart' : 'Cart updated'),
+                            box.dataset.name);
                         if (res.message && res.message.indexOf('Only') === 0) showToast('\u26A0\uFE0F', 'Stock limit', res.message);
                     } else {
                         if (res.itemId && res.qty === 0) { box.dataset.qty = 0; box.dataset.avail = '0'; }
@@ -157,37 +165,37 @@
             document.querySelectorAll('.cart-ctl').forEach(render);
         })();
 
-// Client-side category + search filtering &mdash; instant, no postback.
-// (Cart add / update / remove is the block above.)
-(function() {
-    var pills = document.querySelectorAll('#catPills .cat-pill');
-    var search = document.getElementById('menuSearch');
-    var items = document.querySelectorAll('.menu-item');
-    var empty = document.getElementById('menuEmptyState');
-    var activeCat = '';
+        // Client-side category + search filtering &mdash; instant, no postback.
+        // (Cart add / update / remove is the block above.)
+        (function () {
+            var pills = document.querySelectorAll('#catPills .cat-pill');
+            var search = document.getElementById('menuSearch');
+            var items = document.querySelectorAll('.menu-item');
+            var empty = document.getElementById('menuEmptyState');
+            var activeCat = '';
 
-    function applyFilter() {
-        var term = (search.value || '').toLowerCase();
-        var visible = 0;
-        items.forEach(function(el) {
-            var matchCat = !activeCat || el.getAttribute('data-cat') === activeCat;
-            var matchTerm = !term || el.getAttribute('data-name').indexOf(term) !== -1;
-            var show = matchCat && matchTerm;
-            el.style.display = show ? '' : 'none';
-            if (show) visible++;
-        });
-        empty.style.display = visible === 0 ? 'block' : 'none';
-    }
+            function applyFilter() {
+                var term = (search.value || '').toLowerCase();
+                var visible = 0;
+                items.forEach(function (el) {
+                    var matchCat = !activeCat || el.getAttribute('data-cat') === activeCat;
+                    var matchTerm = !term || el.getAttribute('data-name').indexOf(term) !== -1;
+                    var show = matchCat && matchTerm;
+                    el.style.display = show ? '' : 'none';
+                    if (show) visible++;
+                });
+                empty.style.display = visible === 0 ? 'block' : 'none';
+            }
 
-    pills.forEach(function(p) {
-        p.addEventListener('click', function() {
-            pills.forEach(function(x) { x.classList.remove('active'); });
-            p.classList.add('active');
-            activeCat = p.getAttribute('data-cat');
-            applyFilter();
-        });
-    });
-    search.addEventListener('input', applyFilter);
+            pills.forEach(function (p) {
+                p.addEventListener('click', function () {
+                    pills.forEach(function (x) { x.classList.remove('active'); });
+                    p.classList.add('active');
+                    activeCat = p.getAttribute('data-cat');
+                    applyFilter();
+                });
+            });
+            search.addEventListener('input', applyFilter);
         })();
     </script>
 

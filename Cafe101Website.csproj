@@ -57,7 +57,9 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="Account\CustomerManagement.aspx" />
+    <Content Include="Account\Mailbox.aspx" />
     <Content Include="Account\ManagerDashboard.aspx" />
+    <Content Include="Account\OrderConfirmation.aspx" />
     <Content Include="Cart.aspx" />
     <Content Include="Checkout.aspx" />
     <Content Include="Content\Images\menu\menu-images\menu\americano.jpg" />
@@ -175,6 +177,13 @@
     </Compile>
     <Compile Include="Account\CustomerManagement.aspx.designer.cs">
       <DependentUpon>CustomerManagement.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Account\Mailbox.aspx.cs">
+      <DependentUpon>Mailbox.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Account\Mailbox.aspx.designer.cs">
+      <DependentUpon>Mailbox.aspx</DependentUpon>
     </Compile>
     <Compile Include="Account\ManagerDashboard.aspx.cs">
       <DependentUpon>ManagerDashboard.aspx</DependentUpon>
