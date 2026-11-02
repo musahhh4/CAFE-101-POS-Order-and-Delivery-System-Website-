@@ -112,6 +112,10 @@
         </asp:Panel>
         <asp:Label ID="lblNoTestimonials" runat="server" CssClass="empty-state" Text="Be the first to leave a review after your order!" Visible="false" />
     </section>
+</asp:Content>
+
+<%-- Rendered inside the video zone in Site.Master, so the footer video also plays behind this section --%>
+<asp:Content ContentPlaceHolderID="BottomContent" runat="server">
     <section class="section section-alt">
         <span class="section-tag">Don't miss out</span>
         <h2>Specials worth ordering for</h2>

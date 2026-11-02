@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="~/Content/Site.css?v=3" runat="server" />
+    <link rel="stylesheet" href="~/Content/Site.css?v=5" runat="server" />
     <script>
         // Apply saved theme before paint, so there's no flash of the wrong theme
         (function () {
@@ -152,6 +152,15 @@
             </div>
         </div>
 
+        <!-- Video zone: one background video behind the BottomContent area
+             (e.g. the home page "Specials" section) AND the footer. -->
+        <div class="video-zone">
+            <video class="footer-video" autoplay muted loop playsinline preload="metadata" aria-hidden="true">
+                <source src="<%= ResolveUrl("~/Content/Videos/footer.mp4") %>" type="video/mp4" />
+            </video>
+
+            <asp:ContentPlaceHolder ID="BottomContent" runat="server" />
+
         <footer class="site-footer">
             <div class="footer-grid">
                 <div>
@@ -193,6 +202,7 @@
             </div>
             <div class="footer-bottom">&copy; <%= DateTime.Now.Year %> Caf&eacute;101 &mdash; ISTN3SI Major Project (UKZN)</div>
         </footer>
+        </div>
     </form>
     <script>
         function toggleTheme() {

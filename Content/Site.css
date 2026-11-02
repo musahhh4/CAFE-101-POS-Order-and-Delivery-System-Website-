@@ -2513,3 +2513,75 @@ a.notif-btn {
     border-radius: 12px;
     padding: 14px;
 }
+
+/* -- Video zone: ONE background video behind the "Specials" section
+   AND the footer. Site.Master wraps a BottomContent placeholder plus
+   the footer in <div class="video-zone">, with the <video> as its
+   first child. A dark overlay keeps text readable. -------------- */
+.video-zone {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    background: var(--dark-bg);
+}
+
+.footer-video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: -2;
+    pointer-events: none;
+}
+
+.video-zone::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(180deg, rgba(13,9,6,.86) 0%, rgba(13,9,6,.70) 45%, rgba(13,9,6,.90) 100%);
+    pointer-events: none;
+}
+
+/* Everything inside the zone sits on the video, so it always uses the
+   dark palette - even when the visitor has switched to the light theme. */
+:root[data-theme="light"] .video-zone {
+    --text: #F2E9DC;
+    --sub: #B6A088;
+    --border: #3A2C20;
+    --brown: #E8C077;
+    --gold-bright: #E8C077;
+    --cream: #0D0906;
+    --cream-dk: #1C1410;
+    --surface: #181210;
+}
+
+.video-zone .section-alt {
+    background: transparent;
+}
+
+.video-zone .card {
+    background: rgba(24,18,16,.62);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-color: rgba(196,154,82,.22);
+}
+
+.video-zone .site-footer {
+    background: transparent;
+    padding-top: 56px;
+    border-top: 1px solid rgba(196,154,82,.18);
+}
+
+@media (max-width: 700px) {
+    .video-zone .site-footer {
+        padding-top: 40px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .footer-video {
+        display: none;
+    }
+}
