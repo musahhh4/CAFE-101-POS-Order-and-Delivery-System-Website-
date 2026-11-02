@@ -9,10 +9,6 @@
    ============================================================ */
 
 :root {
-    /* Dark is now the default look - matches the moody, image-forward
-     reference the client asked for. Card/table surfaces sit one shade
-     lighter than the page background so panels still read as distinct
-     "cards" rather than flat blending into the page. */
     --dark-bg: #0D0906;
     --dark-mid: #1C1410;
     --brown: #E8C077;
@@ -31,33 +27,20 @@
     --danger: #E4665C;
     --success: #5FBE7C;
     --radius: 14px;
-    /* Fixed (never swapped by theme) light text colour for use ONLY on
-     permanently-dark UI chrome - header, footer, hero, sticky bar,
-     assistant header - which stay dark bands in both light and dark
-     site themes. Kept separate from --cream/--cream-dk, which are
-     theme-swapped background tokens, to avoid the two jobs colliding. */
     --chrome-text: #E8DCCA;
     --font-display: 'Poppins', Arial, sans-serif;
     --font-body: 'Inter', 'Segoe UI', Arial, sans-serif;
-    /* -- Motion tokens (single source of truth) --------------------
-     Every animation/transition in this file reads its duration and
-     easing from here. To retime the whole site's feel, change these,
-     not the individual rules below. */
-    --ease-out: cubic-bezier(.16,1,.3,1); /* snappy start, gentle settle - UI micro-interactions */
-    --ease-standard: cubic-bezier(.4,0,.2,1); /* general-purpose, symmetric */
-    --ease-ambient: ease-in-out; /* smooth both ends - slow background motion */
-    --dur-fast: 160ms; /* button hover/press, small state changes */
-    --dur-med: 260ms; /* cards, panels, toasts */
-    --dur-slow: 550ms; /* section/content entrances */
-    --dur-ambient: 19s; /* one loop of the hero background drift */
-    --reveal-stagger: 100ms; /* delay added per sibling in a scroll-reveal group */
+    --ease-out: cubic-bezier(.16,1,.3,1);
+    --ease-standard: cubic-bezier(.4,0,.2,1);
+    --ease-ambient: ease-in-out;
+    --dur-fast: 160ms;
+    --dur-med: 260ms;
+    --dur-slow: 550ms;
+    --dur-ambient: 19s;
+    --reveal-stagger: 100ms;
 }
 
     :root[data-theme="light"] {
-        /* A warm "espresso & ivory" light theme, not just an inverted dark
-     theme. Cards are crisp white specifically so they pop against a
-     more noticeably tinted page background - the first version made
-     both nearly the same tone, which read as flat rather than catchy. */
         --dark-bg: #1A0F06;
         --dark-mid: #2E1B0C;
         --brown: #4A2A16;
@@ -148,10 +131,6 @@ h1, h2, h3 {
     flex-shrink: 0;
 }
 
-/* Logo + wordmark as ONE lockup: same flex row, vertically centred on
-   a shared baseline, sized so the icon reads as part of the mark
-   rather than an unrelated image bolted next to text. (Previously
-   split across two separate, partly-conflicting .brand rules.) */
 .brand {
     display: flex;
     align-items: center;
@@ -413,10 +392,10 @@ h1, h2, h3 {
 
 .hero-split {
     display: grid;
-    grid-template-columns: 1.1fr 0.9fr;
-    gap: 48px;
+    grid-template-columns: 0.9fr 1.1fr;
+    gap: 40px;
     align-items: center;
-    max-width: 1160px;
+    max-width: 1280px;
     margin: 0 auto;
     text-align: left;
 }
@@ -429,13 +408,17 @@ h1, h2, h3 {
     position: relative;
 }
 
-    .hero-photo img {
+    /* Image fallback AND the new hero video share the same card styling */
+    .hero-photo img,
+    .hero-photo video {
         width: 100%;
-        aspect-ratio: 4/3;
-        object-fit: cover;
+        aspect-ratio: 16/9;
+        object-fit: contain;
+        display: block;
         border-radius: 20px;
         box-shadow: 0 24px 60px rgba(0,0,0,.4);
         border: 1px solid rgba(196,154,82,.25);
+        background: #0D0906;
     }
 
     .hero-photo::after {
@@ -459,7 +442,8 @@ h1, h2, h3 {
 
     .hero-photo {
         order: -1;
-        max-width: 420px;
+        max-width: 680px;
+        width: 100%;
         margin: 0 auto;
     }
 }
@@ -489,11 +473,7 @@ h1, h2, h3 {
     will-change: transform,opacity;
     animation: heroDrift2 calc(var(--dur-ambient) * 1.3) var(--ease-ambient) infinite;
 }
-/* Ambient hero background motion - transform/opacity only (no width,
-   height, or background-position) so it stays on the GPU compositor
-   and never triggers layout/paint work while it loops. Slow (~19-25s)
-   and low-amplitude on purpose: it should read as "alive", not be
-   something a visitor consciously tracks while reading the hero copy. */
+
 @keyframes heroDrift1 {
     0%,100% {
         transform: translate(0,0) scale(1);
@@ -634,9 +614,7 @@ h1, h2, h3 {
         box-shadow: 0 12px 30px rgba(196,154,82,.55);
         filter: brightness(1.06);
     }
-    /* Declared after :hover on purpose: same specificity, so this wins
-   while a button is both hovered AND pressed, giving a real "push
-   down" moment instead of getting stuck mid-lift. */
+
     .btn-primary:active {
         transform: translateY(0) scale(.97);
         box-shadow: 0 5px 14px rgba(196,154,82,.4);
@@ -659,9 +637,7 @@ h1, h2, h3 {
         transform: scale(.97);
     }
 
-/* -- Click ripple (soft "shine" bloom, clipped to the button itself
-   via .btn{overflow:hidden} above, so it can never spill past the
-   button's rounded edge) --------------------------------------- */
+/* -- Click ripple ------------------------------------------- */
 .btn-ripple {
     position: absolute;
     border-radius: 50%;
@@ -678,12 +654,7 @@ h1, h2, h3 {
         opacity: 0;
     }
 }
-/* .btn-outline defaults to white text because most usages sit on the
-   permanently-dark hero or (now) the dark default page background.
-   In the light theme, regular page content becomes a light surface again,
-   so outline buttons there need dark text - but hero buttons must stay
-   white even in light mode, since the hero band itself stays dark.
-   Scoping to ".section .btn-outline" targets ordinary page buttons only. */
+
 :root[data-theme="light"] .section .btn-outline {
     color: var(--text);
     border-color: var(--border);
@@ -765,7 +736,7 @@ h1, h2, h3 {
     }
 }
 
-/* -- Cards (elevated, with accent on hover - not a flat template box) */
+/* -- Cards -------------------------------------------------- */
 .card {
     background: var(--surface);
     border: 1px solid var(--border);
@@ -907,10 +878,6 @@ h1, h2, h3 {
     display: block;
 }
 
-/* Password field "show/hide" eye toggle - wrapper is injected around every
-   input[type=password] site-wide by the script in Site.Master, so this
-   works on Login, Sign up, Reset Password, Employee Management, etc.
-   without needing per-page markup changes. */
 .password-field-wrap {
     position: relative;
 }
@@ -959,10 +926,6 @@ h1, h2, h3 {
         display: block;
     }
 
-/* -- Checkbox + label row (e.g. Terms & Conditions) -----------------
-   Deliberately NOT using .field here: .field input{width:100%} would
-   stretch a checkbox into a large invisible padded box and shove the
-   label away from it, which is exactly the misalignment this fixes. */
 .field-checkbox {
     display: flex;
     align-items: flex-start;
@@ -1217,10 +1180,7 @@ th {
     color: var(--sub);
 }
 
-/* -- Light / Dark mode ---------------------------------------
-   Dark is the default site-wide look (see the :root and
-   :root[data-theme="light"] variable blocks at the top of this file).
-   The toggle switches to the light palette for anyone who prefers it. */
+/* -- Light / Dark mode toggle -------------------------------- */
 .theme-toggle {
     background: rgba(255,255,255,.08);
     border: 1px solid rgba(255,255,255,.18);
@@ -1256,7 +1216,6 @@ th {
     display: none;
 }
 
-/* -- Smooth entrance + transitions across theme changes ------- */
 html {
     transition: background-color .25s ease;
 }
@@ -1291,11 +1250,11 @@ body, .card, .site-header, .site-footer, .form-card, table {
     }
 }
 
-/* -- Menu item photos (real photo if present, branded placeholder otherwise) */
+/* -- Menu item photos --------------------------------------- */
 .card-photo {
     margin: -24px -24px 16px;
     height: auto !important;
-    aspect-ratio: 4 / 3 !important; /* matches the photos, so nothing is squashed or over-cropped */
+    aspect-ratio: 4 / 3 !important;
     position: relative;
     overflow: hidden;
     border-radius: var(--radius) var(--radius) 0 0;
@@ -1308,7 +1267,7 @@ body, .card, .site-header, .site-footer, .form-card, table {
         left: 0;
         width: 100% !important;
         height: 100% !important;
-        object-fit: contain !important; /* whole photo always visible, never cropped */
+        object-fit: contain !important;
         object-position: center;
         display: block;
     }
@@ -1420,7 +1379,7 @@ body, .card, .site-header, .site-footer, .form-card, table {
     }
 }
 
-/* -- Promo ticker (energetic fast-food-site staple) ----------- */
+/* -- Promo ticker ------------------------------------------- */
 .promo-ticker {
     background: var(--gold);
     color: var(--dark-bg);
@@ -1466,7 +1425,7 @@ body, .card, .site-header, .site-footer, .form-card, table {
     }
 }
 
-/* -- Scroll-reveal for menu/feature cards ---------------------- */
+/* -- Scroll-reveal ------------------------------------------ */
 .reveal {
     opacity: 0;
     transform: translateY(24px);
@@ -1478,7 +1437,7 @@ body, .card, .site-header, .site-footer, .form-card, table {
         transform: translateY(0);
     }
 
-/* -- Card hover bounce (snappier than the plain lift) --------- */
+/* -- Card hover bounce -------------------------------------- */
 .card {
     transition: transform .25s cubic-bezier(.34,1.56,.64,1),box-shadow .2s ease,border-color .2s ease;
 }
@@ -1492,10 +1451,10 @@ body, .card, .site-header, .site-footer, .form-card, table {
 }
 
 .card:hover .card-photo img {
-    transform: none; /* no zoom on hover, so the photo is never cut off */
+    transform: none;
 }
 
-/* -- Sticky order-now bar (mobile-friendly, fast-food-app staple) */
+/* -- Sticky order-now bar ----------------------------------- */
 .sticky-order-bar {
     position: fixed;
     bottom: 0;
@@ -1539,7 +1498,7 @@ body, .card, .site-header, .site-footer, .form-card, table {
     }
 }
 
-/* -- Category pills (client-side filter, no postback) --------- */
+/* -- Category pills ----------------------------------------- */
 .cat-pills {
     display: flex;
     gap: 10px;
@@ -1579,7 +1538,7 @@ body, .card, .site-header, .site-footer, .form-card, table {
         outline-offset: 2px;
     }
 
-/* -- Navbar changes appearance after scrolling ----------------- */
+/* -- Navbar changes appearance after scrolling -------------- */
 .site-header {
     transition: box-shadow .25s ease,padding .25s ease;
 }
@@ -1592,7 +1551,7 @@ body, .card, .site-header, .site-footer, .form-card, table {
             padding: 10px 24px;
         }
 
-/* -- Hero entrance animation ----------------------------------- */
+/* -- Hero entrance animation -------------------------------- */
 .hero-eyebrow {
     animation: heroFade .6s ease both;
 }
@@ -1611,6 +1570,11 @@ body, .card, .site-header, .site-footer, .form-card, table {
 
 .hero-stats {
     animation: heroFade .8s ease .45s both;
+}
+
+/* Hero video fades/slides in with the rest of the hero copy */
+.hero-photo {
+    animation: heroSlideUp .8s ease .25s both;
 }
 
 @keyframes heroFade {
@@ -1635,7 +1599,7 @@ body, .card, .site-header, .site-footer, .form-card, table {
     }
 }
 
-/* -- Animated stat counters (About page) ----------------------- */
+/* -- Animated stat counters (About page) -------------------- */
 .stat-counter {
     text-align: center;
 }
@@ -1654,7 +1618,7 @@ body, .card, .site-header, .site-footer, .form-card, table {
         letter-spacing: .05em;
     }
 
-/* -- Interactive map embed ------------------------------------- */
+/* -- Interactive map embed ---------------------------------- */
 .map-embed {
     border-radius: var(--radius);
     overflow: hidden;
@@ -1669,7 +1633,7 @@ body, .card, .site-header, .site-footer, .form-card, table {
     }
 
 @media (prefers-reduced-motion: reduce) {
-    .hero-eyebrow, .hero h1, .hero p, .hero-ctas, .hero-stats {
+    .hero-eyebrow, .hero h1, .hero p, .hero-ctas, .hero-stats, .hero-photo {
         animation: none;
     }
 

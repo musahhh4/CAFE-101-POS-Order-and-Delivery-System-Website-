@@ -133,6 +133,8 @@
     <Content Include="Content\Images\menu\menu-images\menu\yogurt-parfait.jpg" />
     <Content Include="Content\Site.css" />
     <Content Include="Contact.aspx" />
+    <Content Include="Content\Videos\hero.mov" />
+    <Content Include="Content\Videos\hero.mp4" />
     <Content Include="Default.aspx" />
     <Content Include="ItemDetails.aspx" />
     <Content Include="Login.aspx" />

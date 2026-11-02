@@ -22,7 +22,17 @@
             </div>
         </div>
         <div class="hero-photo">
-            <img src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=700&q=70" alt="Freshly prepared Caf&eacute;101 meal" />
+            <video class="hero-video"
+                   autoplay
+                   muted
+                   loop
+                   playsinline
+                   preload="auto"
+                   poster="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=700&q=70">
+                <source src="<%= ResolveUrl("~/Content/Videos/hero.mp4") %>" type="video/mp4" />
+                <source src="<%= ResolveUrl("~/Content/Videos/hero.mov") %>" type="video/quicktime" />
+                Your browser does not support the video tag.
+            </video>
         </div>
     </section>
 
