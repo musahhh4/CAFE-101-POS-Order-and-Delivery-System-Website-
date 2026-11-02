@@ -1,4 +1,4 @@
-<%@ Page Title="" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="Login.aspx.cs" Inherits="Cafe101Website.Login" %>
+﻿<%@ Page Title="" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="Login.aspx.cs" Inherits="Cafe101Website.Login" %>
 <asp:Content ContentPlaceHolderID="TitleContent" runat="server">Login</asp:Content>
 <asp:Content ContentPlaceHolderID="MainContent" runat="server">
     <section class="section">
@@ -49,17 +49,31 @@
                     <asp:RegularExpressionValidator runat="server" ControlToValidate="txtRegEmail" CssClass="field-error" Display="Dynamic"
                         ValidationExpression="^[^@\s]+@[^@\s]+\.[^@\s]+$" Text="Enter a valid email address" ValidationGroup="Signup" /></div>
                 <div class="field"><label>Phone number</label>
-                    <asp:TextBox ID="txtPhone" runat="server" placeholder="083 123 4567" title="Enter a 10-digit South African phone number" />
-                    <asp:RegularExpressionValidator runat="server" ControlToValidate="txtPhone" CssClass="field-error" Display="Dynamic"
-                        ValidationExpression="^[0-9]{10}$" Text="Phone number must be exactly 10 digits" ValidationGroup="Signup" /></div>
+<asp:TextBox ID="txtPhone" runat="server"
+    ClientIDMode="Static"
+    TextMode="Phone"
+    MaxLength="10"
+    placeholder="0831234567"
+    title="Enter a 10-digit South African phone number starting with 0" />
+                    <asp:RequiredFieldValidator runat="server" ControlToValidate="txtPhone" CssClass="field-error" Text="Required" Display="Dynamic" ValidationGroup="Signup" />
+<asp:RegularExpressionValidator runat="server" ControlToValidate="txtPhone" CssClass="field-error" Display="Dynamic"
+    ValidationExpression="^0[0-9]{9}$" Text="Phone number must be 10 digits and start with 0" ValidationGroup="Signup" /></div>
                 <div class="field"><label>Delivery address (optional)</label>
                     <asp:TextBox ID="txtAddress" runat="server" TextMode="MultiLine" Rows="2" /></div>
                 <div class="field"><label>Password</label>
                     <asp:TextBox ID="txtRegPassword" runat="server" TextMode="Password" placeholder="Create a strong password" />
                     <asp:RequiredFieldValidator runat="server" ControlToValidate="txtRegPassword" CssClass="field-error" Text="Required" Display="Dynamic" ValidationGroup="Signup" />
-                    <asp:RegularExpressionValidator runat="server" ControlToValidate="txtRegPassword" CssClass="field-error" Display="Dynamic"
-                        ValidationExpression=".{8,}" Text="Use at least 8 characters" ValidationGroup="Signup" /></div>
-
+<asp:RegularExpressionValidator runat="server" ControlToValidate="txtRegPassword"
+    ValidationExpression="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$"
+    Text="Password does not meet all the requirements" CssClass="field-error"
+    Display="Dynamic" ValidationGroup="Signup" />
+                    <ul id="pwRules" style="list-style:none; margin:8px 0 0; padding:0; font-size:13px;">
+    <li id="ruleLength" style="color:#e57373;">✖ At least 8 characters</li>
+    <li id="ruleNumber" style="color:#e57373;">✖ At least 1 number</li>
+    <li id="ruleUpper" style="color:#e57373;">✖ At least 1 capital letter</li>
+    <li id="ruleLower" style="color:#e57373;">✖ At least 1 small letter</li>
+    <li id="ruleSpecial" style="color:#e57373;">✖ At least 1 special character</li>
+</ul></div>
                 <div class="field-checkbox">
                     <asp:CheckBox ID="chkTerms" runat="server" />
                     <label for="<%= chkTerms.ClientID %>">
@@ -93,5 +107,47 @@
             var box = document.getElementById('<%= chkTerms.ClientID %>');
             args.IsValid = !!(box && box.checked);
         }
+    </script><script>
+                 (function () {
+                     var phone = document.getElementById('txtPhone');
+                     if (!phone) return;
+
+                     phone.addEventListener('input', function () {
+                         var v = phone.value.replace(/\D/g, '');  // keep digits only
+                         v = v.replace(/^[1-9]+/, '');            // first digit must be 0
+                         phone.value = v.slice(0, 10);            // max 10 digits
+                     });
+                 })();
+                 // Password checklist: turns each rule green when met
+                 (function () {
+                     var pw = document.getElementById('<%= txtRegPassword.ClientID %>');
+    if (!pw) return;
+
+    function setRule(id, ok, text) {
+        var li = document.getElementById(id);
+        li.style.color = ok ? '#81c784' : '#e57373';
+        li.textContent = (ok ? '✔ ' : '✖ ') + text;
+    }
+
+    pw.addEventListener('input', function () {
+        var v = pw.value;
+        setRule('ruleLength', v.length >= 8, 'At least 8 characters');
+        setRule('ruleNumber', /\d/.test(v), 'At least 1 number');
+        setRule('ruleUpper', /[A-Z]/.test(v), 'At least 1 capital letter');
+        setRule('ruleLower', /[a-z]/.test(v), 'At least 1 small letter');
+        setRule('ruleSpecial', /[^A-Za-z0-9]/.test(v), 'At least 1 special character');
+    });
+})();
+                 // Phone: digits only, must start with 0, max 10
+                 (function () {
+                     var phone = document.getElementById('txtPhone');
+                     if (!phone) return;
+
+                     phone.addEventListener('input', function () {
+                         var v = phone.value.replace(/\D/g, '');  // digits only
+                         v = v.replace(/^[1-9]+/, '');            // first digit must be 0
+                         phone.value = v.slice(0, 10);            // max 10 digits
+                     });
+                 })();
     </script>
 </asp:Content>

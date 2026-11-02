@@ -84,6 +84,22 @@ namespace Cafe101Website
         {
             if (!Page.IsValid) return;
 
+            // Server-side validation (cannot be bypassed from the browser)
+            if (!System.Text.RegularExpressions.Regex.IsMatch(txtPhone.Text.Trim(), @"^0[0-9]{9}$"))
+            {
+                lblRegError.Visible = true;
+                lblRegError.Text = "Phone number must be 10 digits and start with 0.";
+                return;
+            }
+
+            if (!System.Text.RegularExpressions.Regex.IsMatch(txtRegPassword.Text,
+                @"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$"))
+            {
+                lblRegError.Visible = true;
+                lblRegError.Text = "Password must have at least 8 characters, a number, a capital letter, a small letter and a special character.";
+                return;
+            }
+
             try
             {
                 if (DatabaseHelper.EmailInUse(txtRegEmail.Text.Trim()))
