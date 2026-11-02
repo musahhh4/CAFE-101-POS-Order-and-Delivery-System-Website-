@@ -23,6 +23,21 @@ namespace Cafe101Website.Account
             }
         }
 
+        // 28.4 -> "28 min", NULL -> a dash
+        protected string Mins(object v)
+        {
+            if (v == null || v == DBNull.Value) return "&mdash;";
+            return Math.Round(Convert.ToDouble(v)).ToString("0", Inv) + " min";
+        }
+
+        // 4.33, 6 -> "4.3 / 5 (6 ratings)"
+        protected string Rating(object avg, object count)
+        {
+            if (avg == null || avg == DBNull.Value) return "&mdash;";
+            int n = count == null || count == DBNull.Value ? 0 : Convert.ToInt32(count);
+            return Convert.ToDouble(avg).ToString("0.0", Inv) + " / 5 (" + n + (n == 1 ? " rating)" : " ratings)");
+        }
+
         protected void Period_Changed(object sender, EventArgs e)
         {
             pnlCustomRange.Visible = ddlPeriod.SelectedValue == "custom";
@@ -185,6 +200,18 @@ namespace Cafe101Website.Account
                 lblCompletedDeliveries.Text = completed.ToString();
                 lblOutstandingDeliveries.Text = outstanding.ToString();
                 lblDeliveryCompletionRate.Text = total == 0 ? "0" : Math.Round(completed * 100.0 / total).ToString();
+            });
+
+            // ── Delivery times + per delivery person (needs the tracking columns; hides itself if absent) ──
+            Guard("DeliveryTimes", () =>
+            {
+                var tm = ReportsData.GetDeliveryTimes(start, end);
+                lblAvgDeliveryTotal.Text = tm.Rows.Count > 0 ? Mins(tm.Rows[0]["AvgTotalMinutes"]) : "&mdash;";
+                lblAvgDeliveryRoad.Text = tm.Rows.Count > 0 ? Mins(tm.Rows[0]["AvgOnRoadMinutes"]) : "&mdash;";
+                var staff = ReportsData.GetDeliveryByStaff(start, end);
+                rptDrivers.DataSource = staff;
+                rptDrivers.DataBind();
+                lblNoDrivers.Visible = staff.Rows.Count == 0;
             });
 
             // ── Peak hours ──
