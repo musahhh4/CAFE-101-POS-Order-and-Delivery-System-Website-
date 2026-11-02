@@ -51,6 +51,15 @@ namespace Cafe101Website
         protected global::System.Web.UI.WebControls.Label lblSubtotal;
 
         /// <summary>
+        /// pnlBirthday control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlBirthday;
+
+        /// <summary>
         /// lblBirthdayDiscount control.
         /// </summary>
         /// <remarks>

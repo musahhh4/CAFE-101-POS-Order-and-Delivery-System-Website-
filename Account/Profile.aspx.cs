@@ -206,6 +206,19 @@ namespace Cafe101Website.Account
                     SetSidebarFromBoxes();
                     return;
                 }
+                if (!IsStrongPassword(txtNewPwd.Text))
+                {
+                    ShowMessage("Your new password must be at least 8 characters and include a number, a capital letter, a small letter and a special character.", false);
+                    SetSidebarFromBoxes();
+                    return;
+                }
+
+                if (txtNewPwd.Text != txtConfirmPwd.Text)
+                {
+                    ShowMessage("The new passwords do not match.", false);
+                    SetSidebarFromBoxes();
+                    return;
+                }
 
                 using (var cmd = new SqlCommand("UPDATE Users SET PasswordHash=@h WHERE UserID=@id", con))
                 {
@@ -256,6 +269,14 @@ namespace Cafe101Website.Account
         {
             litMessage.Text = "<div class='acct-toast " + (ok ? "ok" : "bad") + "'>"
                               + Server.HtmlEncode(text) + "</div>";
+        }
+        private static bool IsStrongPassword(string p)
+        {
+            if (string.IsNullOrEmpty(p) || p.Length < 8 || p.Length > 100) return false;
+            return System.Text.RegularExpressions.Regex.IsMatch(p, "[0-9]")
+                && System.Text.RegularExpressions.Regex.IsMatch(p, "[A-Z]")
+                && System.Text.RegularExpressions.Regex.IsMatch(p, "[a-z]")
+                && System.Text.RegularExpressions.Regex.IsMatch(p, "[^A-Za-z0-9]");
         }
     }
 }

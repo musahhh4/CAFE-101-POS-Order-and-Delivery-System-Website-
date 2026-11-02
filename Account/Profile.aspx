@@ -174,11 +174,12 @@
           </div>
           <div class="acct-field">
             <label for="<%= txtPhone.ClientID %>">Phone number</label>
-            <asp:TextBox ID="txtPhone" runat="server" CssClass="acct-input" MaxLength="20" />
-            <asp:RegularExpressionValidator runat="server" ControlToValidate="txtPhone" ValidationGroup="Profile"
-                ValidationExpression="^[0-9+\s()\-]{7,20}$" ErrorMessage="Enter a valid phone number"
-                CssClass="acct-err" Display="Dynamic" />
-          </div>
+<asp:TextBox ID="txtPhone" runat="server" CssClass="acct-input" MaxLength="10"
+    inputmode="numeric" onkeypress="return phoneKey(event);" oninput="cleanPhone(this);" />
+<asp:RegularExpressionValidator runat="server" ControlToValidate="txtPhone" ValidationGroup="Profile"
+    ValidationExpression="^0[0-9]{9}$" ErrorMessage="Phone number must be 10 digits and start with 0"
+    CssClass="acct-err" Display="Dynamic" />
+                      </div>
         </div>
       </div>
 
@@ -238,15 +239,23 @@
             <asp:TextBox ID="txtNewPwd" runat="server" CssClass="acct-input" TextMode="Password" MaxLength="100" autocomplete="new-password" />
             <asp:RequiredFieldValidator runat="server" ControlToValidate="txtNewPwd" ValidationGroup="Pwd"
                 ErrorMessage="Enter a new password" CssClass="acct-err" Display="Dynamic" />
-            <asp:RegularExpressionValidator runat="server" ControlToValidate="txtNewPwd" ValidationGroup="Pwd"
-                ValidationExpression="^.{8,100}$" ErrorMessage="Use at least 8 characters"
-                CssClass="acct-err" Display="Dynamic" />
-          </div>
+<asp:RegularExpressionValidator runat="server" ControlToValidate="txtNewPwd" ValidationGroup="Pwd"
+    ValidationExpression="^(?=.*[0-9])(?=.*[A-Z])(?=.*[a-z])(?=.*[^A-Za-z0-9]).{8,100}$"
+    ErrorMessage="Password does not meet all the requirements"
+    CssClass="acct-err" Display="Dynamic" />
+<ul class="pwd-rules">
+    <li id="ruleLen" class="bad">Must be at least 8 characters</li>
+    <li id="ruleNum" class="bad">Must contain at least 1 number</li>
+    <li id="ruleUpper" class="bad">Must contain at least 1 capital letter</li>
+    <li id="ruleLower" class="bad">Must contain at least 1 small letter</li>
+    <li id="ruleSpecial" class="bad">Must contain at least 1 special character</li>
+</ul>          </div>
           <div class="acct-field">
             <label for="<%= txtConfirmPwd.ClientID %>">Confirm new password</label>
             <asp:TextBox ID="txtConfirmPwd" runat="server" CssClass="acct-input" TextMode="Password" MaxLength="100" autocomplete="new-password" />
             <asp:CompareValidator runat="server" ControlToValidate="txtConfirmPwd" ControlToCompare="txtNewPwd"
                 ValidationGroup="Pwd" ErrorMessage="Passwords don't match" CssClass="acct-err" Display="Dynamic" />
+              <div id="pwdMatchMsg" class="pwd-match" style="display:none;"></div>
           </div>
         </div>
         <div class="acct-actions">
@@ -280,4 +289,71 @@
         show((hf && hf.value) || 'account');
     })();
 </script>
+    <script>
+        function phoneKey(e) {
+            var c = e.which || e.keyCode;
+            if (c === 8 || c === 9 || c === 13) return true;   // backspace, tab, enter
+            if (c < 48 || c > 57) return false;                // digits only
+            var box = e.target;
+            if (box.selectionStart === 0 && box.selectionEnd === 0 && c !== 48) return false; // first digit must be 0
+            if (box.value.length === 0 && c !== 48) return false;
+            return true;
+        }
+        function cleanPhone(box) {
+            var v = box.value.replace(/[^0-9]/g, '');
+            if (v.length > 0 && v.charAt(0) !== '0') v = '';
+            box.value = v.substring(0, 10);
+        }
+    </script>
+    <style>
+    .pwd-rules { list-style: none; margin: 8px 0 0; padding: 0; font-size: 13px; }
+    .pwd-rules li { padding-left: 22px; position: relative; margin: 3px 0; }
+    .pwd-rules li::before { position: absolute; left: 0; font-weight: 700; }
+    .pwd-rules li.bad { color: #ff6b6b; }
+    .pwd-rules li.bad::before { content: "\2716"; }
+    .pwd-rules li.good { color: #4cc38a; }
+    .pwd-rules li.good::before { content: "\2714"; }
+    .pwd-match { font-size: 13px; margin-top: 6px; }
+    .pwd-match.bad { color: #ff6b6b; }
+    .pwd-match.good { color: #4cc38a; }
+</style>
+    <script>
+                 (function () {
+                     var pwd = document.getElementById('<%= txtNewPwd.ClientID %>');
+        var conf = document.getElementById('<%= txtConfirmPwd.ClientID %>');
+                     var msg = document.getElementById('pwdMatchMsg');
+                     if (!pwd) return;
+
+                     function setRule(id, ok) {
+                         var li = document.getElementById(id);
+                         li.className = ok ? 'good' : 'bad';
+                     }
+
+                     function checkPwd() {
+                         var v = pwd.value;
+                         setRule('ruleLen', v.length >= 8);
+                         setRule('ruleNum', /[0-9]/.test(v));
+                         setRule('ruleUpper', /[A-Z]/.test(v));
+                         setRule('ruleLower', /[a-z]/.test(v));
+                         setRule('ruleSpecial', /[^A-Za-z0-9]/.test(v));
+                         checkMatch();
+                     }
+
+                     function checkMatch() {
+                         if (!conf.value) { msg.style.display = 'none'; return; }
+                         msg.style.display = 'block';
+                         if (conf.value === pwd.value) {
+                             msg.textContent = 'Passwords match';
+                             msg.className = 'pwd-match good';
+                         } else {
+                             msg.textContent = 'Passwords do not match';
+                             msg.className = 'pwd-match bad';
+                         }
+                     }
+
+                     pwd.addEventListener('input', checkPwd);
+                     conf.addEventListener('input', checkMatch);
+                     checkPwd();
+                 })();
+    </script>
 </asp:Content>

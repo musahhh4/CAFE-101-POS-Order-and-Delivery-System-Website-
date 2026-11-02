@@ -26,10 +26,11 @@
             <div style="max-width:720px;margin:0 auto;text-align:right;font-size:18px;font-weight:700;">
                 
 Subtotal: R<asp:Label ID="lblSubtotal" runat="server" />
-<br />
-Birthday Discount: R<asp:Label ID="lblBirthdayDiscount" runat="server" />
-<br />
-Total: R<asp:Label ID="lblTotal" runat="server" />
+<asp:Panel ID="pnlBirthday" runat="server">
+    <br />
+    Birthday Discount: R<asp:Label ID="lblBirthdayDiscount" runat="server" />
+</asp:Panel>
+<br />Total: R<asp:Label ID="lblTotal" runat="server" />
 
                 <div style="font-size:13px;font-weight:600;color:var(--success);"><%= SavingsText %></div>
             </div>

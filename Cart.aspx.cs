@@ -76,6 +76,7 @@ namespace Cafe101Website
 
             lblSubtotal.Text = subtotal.ToString("0.00");
             lblBirthdayDiscount.Text = birthdayDiscount.ToString("0.00");
+            pnlBirthday.Visible = birthdayDiscount > 0;
             lblTotal.Text = (subtotal - birthdayDiscount).ToString("0.00");
 
 
