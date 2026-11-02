@@ -7,24 +7,29 @@ using System.Web.Script.Serialization;
 
 namespace Cafe101Website.Code
 {
-    // Sends real emails via Resend's HTTP API (api.resend.com) instead of
-    // raw SMTP. This project originally used System.Net.Mail.SmtpClient,
-    // which works everywhere except one very common environment: a
-    // university/campus network that blocks outbound SMTP ports (25, 465,
-    // 587) to stop spam - which is exactly the environment this project
-    // runs in. Resend's API is a plain HTTPS POST to port 443, the same
-    // port ordinary web browsing uses, so it isn't affected by that block.
+    // Sends real emails over HTTPS (port 443), which - unlike raw SMTP - is not blocked on university networks.
     //
-    // Setup: sign up free at resend.com, copy your API key, and set
-    // Resend:ApiKey in Web.config. No domain verification is required to
-    // send from onboarding@resend.dev to any real recipient - that's
-    // specifically why Resend was chosen over alternatives that restrict
-    // free-tier sending to only the account owner's own address.
+    //   BREVO (used when Brevo:ApiKey is set - recommended): free plan, 300 emails/day. You verify ONE sender
+    //     address by clicking a link in an email - no domain needed - and can then email ANY recipient.
+    //   RESEND (fallback when no Brevo key is set): its free "onboarding@resend.dev" sender can only deliver to
+    //     the email address of the Resend account owner, so it cannot reach other customers unless you own and
+    //     verify a domain.
+    //
+    // Keys live in secrets.config (git-ignored) or in Azure "Application settings" - never in GitHub:
+    //   Brevo:ApiKey       your Brevo API key
+    //   Email:FromAddress  the sender address you verified in Brevo
+    //   Email:FromName     shown to customers (default "Cafe101")
     public static class EmailService
     {
-        static string ApiKey => ConfigurationManager.AppSettings["Resend:ApiKey"];
-        static string FromAddress => ConfigurationManager.AppSettings["Resend:FromAddress"] ?? "Cafe101 <onboarding@resend.dev>";
-        const string ApiUrl = "https://api.resend.com/emails";
+        static string Setting(string key) { return ConfigurationManager.AppSettings[key]; }
+        static bool Real(string v) { return !string.IsNullOrWhiteSpace(v) && !v.StartsWith("PASTE", StringComparison.OrdinalIgnoreCase) && !v.StartsWith("your-", StringComparison.OrdinalIgnoreCase); }
+
+        static string BrevoKey { get { return Setting("Brevo:ApiKey"); } }
+        static string FromAddress { get { return Setting("Email:FromAddress"); } }
+        static string FromName { get { return Setting("Email:FromName") ?? "Cafe101"; } }
+        static string ResendKey { get { return Setting("Resend:ApiKey"); } }
+        static string ResendFrom { get { return Setting("Resend:FromAddress") ?? "Cafe101 <onboarding@resend.dev>"; } }
+
         public static void SendStaffWelcomeEmail(string toAddress, string toName, string tempPassword)
         {
             string html =
@@ -100,37 +105,45 @@ namespace Cafe101Website.Code
             Send(toAddress, "Your Cafe101 order #" + orderId + " is " + friendlyStatus, html);
         }
 
-        // Does the actual HTTPS POST to Resend. Throws on failure (same
-        // contract as the old SmtpClient-based version), so every existing
-        // caller's try/catch + Logger.LogError keeps working unchanged.
+        // Throws on failure, so every caller's existing try/catch + Logger.LogError keeps working.
         static void Send(string toAddress, string subject, string html)
         {
-            if (string.IsNullOrWhiteSpace(ApiKey) || ApiKey == "your-resend-api-key")
-                throw new InvalidOperationException("Resend:ApiKey is not configured in Web.config - sign up at resend.com and paste your API key in.");
+            // .NET Framework 4.7.2 may not default to TLS 1.2 for outbound HTTPS.
+            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
 
-            // .NET Framework 4.7.2 doesn't always default to TLS 1.2 for
-            // outbound HTTPS calls depending on OS/registry settings, and
-            // modern APIs like Resend require it - forcing it explicitly
-            // avoids a confusing "could not establish trust relationship"
-            // or connection failure that has nothing to do with the API key.
-            ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-
-            var payload = new
+            if (Real(BrevoKey))
             {
-                from = FromAddress,
-                to = new[] { toAddress },
-                subject = subject,
-                html = html
-            };
+                if (!Real(FromAddress))
+                    throw new InvalidOperationException("Email:FromAddress is not set. Put the sender address you verified in Brevo into secrets.config.");
+                var brevo = new
+                {
+                    sender = new { name = FromName, email = FromAddress },
+                    to = new[] { new { email = toAddress } },
+                    subject = subject,
+                    htmlContent = html
+                };
+                PostJson("https://api.brevo.com/v3/smtp/email", "api-key", BrevoKey, brevo, "Brevo");
+                return;
+            }
 
-            var serializer = new JavaScriptSerializer();
-            string json = serializer.Serialize(payload);
-            byte[] body = Encoding.UTF8.GetBytes(json);
+            if (Real(ResendKey))
+            {
+                var resend = new { from = ResendFrom, to = new[] { toAddress }, subject = subject, html = html };
+                PostJson("https://api.resend.com/emails", "Authorization", "Bearer " + ResendKey, resend, "Resend");
+                return;
+            }
 
-            var request = (HttpWebRequest)WebRequest.Create(ApiUrl);
+            throw new InvalidOperationException("No email provider is configured. Add Brevo:ApiKey and Email:FromAddress to secrets.config (see secrets.config.example).");
+        }
+
+        static void PostJson(string url, string authHeader, string authValue, object payload, string provider)
+        {
+            byte[] body = Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(payload));
+            var request = (HttpWebRequest)WebRequest.Create(url);
             request.Method = "POST";
             request.ContentType = "application/json";
-            request.Headers["Authorization"] = "Bearer " + ApiKey;
+            request.Accept = "application/json";
+            request.Headers[authHeader] = authValue;
             request.ContentLength = body.Length;
             request.Timeout = 15000;
 
@@ -139,21 +152,15 @@ namespace Cafe101Website.Code
 
             try
             {
-                using (var response = (HttpWebResponse)request.GetResponse())
-                {
-                    // 200/201 = accepted by Resend. Anything else would have
-                    // already thrown a WebException, caught below.
-                }
+                using (request.GetResponse()) { } // 2xx = accepted; anything else throws below
             }
             catch (WebException wex)
             {
                 string details = "";
                 if (wex.Response != null)
-                {
                     using (var reader = new StreamReader(wex.Response.GetResponseStream()))
                         details = reader.ReadToEnd();
-                }
-                throw new Exception("Resend API request failed: " + wex.Message + (string.IsNullOrEmpty(details) ? "" : " | Response: " + details), wex);
+                throw new Exception(provider + " email request failed: " + wex.Message + (string.IsNullOrEmpty(details) ? "" : " | Response: " + details), wex);
             }
         }
     }

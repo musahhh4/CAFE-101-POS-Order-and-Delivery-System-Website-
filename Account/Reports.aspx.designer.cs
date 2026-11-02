@@ -229,6 +229,10 @@ namespace Cafe101Website.Account
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblDeliveryCompletionRate;
+        protected global::System.Web.UI.WebControls.Label lblAvgDeliveryTotal;
+        protected global::System.Web.UI.WebControls.Label lblAvgDeliveryRoad;
+        protected global::System.Web.UI.WebControls.Repeater rptDrivers;
+        protected global::System.Web.UI.WebControls.Label lblNoDrivers;
 
         /// <summary>
         /// rptPeakHours control.

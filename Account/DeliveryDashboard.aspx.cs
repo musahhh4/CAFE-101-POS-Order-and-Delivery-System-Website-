@@ -7,7 +7,7 @@ namespace Cafe101Website.Account
     {
         protected void Page_Load(object sender, EventArgs e)
         {
-            if (!AccessControl.Require(this, "DeliveryStaff", "Manager", "Owner")) return;
+            if (!AccessControl.Require(this, "DeliveryStaff")) return;
             // Must rebind every request \u2014 see the note in Menu.aspx.cs for why.
             BindQueue();
         }
@@ -40,8 +40,12 @@ namespace Cafe101Website.Account
 
             try
             {
-                DatabaseHelper.AdvanceDeliveryStatus(orderId, next);
-                NotifyCustomer(orderId, next);
+                // Records WHO took / delivered the order and WHEN (feeds the manager's delivery performance).
+                int staffId = Convert.ToInt32(Session["UserId"]);
+                bool moved = DatabaseHelper.AdvanceDeliveryStatus(orderId, next, staffId);
+                if (moved) NotifyCustomer(orderId, next);
+                else ClientScript.RegisterStartupScript(GetType(), "notyours",
+                    "showToast('\u26A0\uFE0F','Not your delivery','Another driver already took this order.');", true);
             }
             catch (Exception ex) { Cafe101Website.Code.Logger.LogError("Account.DeliveryDashboard.aspx.cs", ex); }
 

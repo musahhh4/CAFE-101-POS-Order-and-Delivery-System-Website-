@@ -106,6 +106,30 @@ namespace Cafe101Website.Code
                 "FROM Orders WHERE OrderType='Delivery' AND CreatedAt >= @from AND CreatedAt < @to AND Status<>'Cancelled'",
                 new SqlParameter("@from", from), new SqlParameter("@to", to));
 
+        // ── DELIVERY TIMES + PER-DRIVER PERFORMANCE (needs Database/add_delivery_tracking.sql) ──
+        // "Total" = order placed -> delivered. "On the road" = driver took it -> delivered.
+        public static DataTable GetDeliveryTimes(DateTime from, DateTime to) =>
+            DatabaseHelper.GetDataTable(
+                "SELECT AVG(CAST(DATEDIFF(MINUTE, CreatedAt, DeliveredAt) AS FLOAT)) AS AvgTotalMinutes, " +
+                "AVG(CAST(DATEDIFF(MINUTE, DispatchedAt, DeliveredAt) AS FLOAT)) AS AvgOnRoadMinutes " +
+                "FROM Orders WHERE OrderType='Delivery' AND Status='Delivered' AND DeliveredAt IS NOT NULL " +
+                "AND DeliveredAt >= @from AND DeliveredAt < @to",
+                new SqlParameter("@from", from), new SqlParameter("@to", to));
+
+        public static DataTable GetDeliveryByStaff(DateTime from, DateTime to) =>
+            DatabaseHelper.GetDataTable(
+                "SELECT u.UserID, u.FirstName + ' ' + u.LastName AS DriverName, COUNT(*) AS Delivered, " +
+                "AVG(CAST(DATEDIFF(MINUTE, o.DispatchedAt, o.DeliveredAt) AS FLOAT)) AS AvgOnRoadMinutes, " +
+                "AVG(CAST(DATEDIFF(MINUTE, o.CreatedAt, o.DeliveredAt) AS FLOAT)) AS AvgTotalMinutes, " +
+                "(SELECT AVG(CAST(f.Rating AS FLOAT)) FROM ServiceRating f JOIN Orders o2 ON o2.OrderID=f.OrderID " +
+                "  WHERE o2.DeliveryStaffID=u.UserID AND o2.OrderType='Delivery' AND o2.DeliveredAt >= @from AND o2.DeliveredAt < @to) AS AvgRating, " +
+                "(SELECT COUNT(*) FROM ServiceRating f JOIN Orders o2 ON o2.OrderID=f.OrderID " +
+                "  WHERE o2.DeliveryStaffID=u.UserID AND o2.OrderType='Delivery' AND o2.DeliveredAt >= @from AND o2.DeliveredAt < @to) AS RatingCount " +
+                "FROM Orders o JOIN Users u ON u.UserID = o.DeliveryStaffID " +
+                "WHERE o.OrderType='Delivery' AND o.Status='Delivered' AND o.DeliveredAt >= @from AND o.DeliveredAt < @to " +
+                "GROUP BY u.UserID, u.FirstName, u.LastName ORDER BY COUNT(*) DESC",
+                new SqlParameter("@from", from), new SqlParameter("@to", to));
+
         // ── FEEDBACK (falls back if the date column has a different name) ──
         public static DataTable GetRecentFeedback(int topN = 8)
         {
@@ -114,13 +138,13 @@ namespace Cafe101Website.Code
                 return DatabaseHelper.GetDataTable(
                     "SELECT TOP(@n) f.Rating, ISNULL(f.Comment,'') AS Comment, " +
                     "CONVERT(NVARCHAR(10), f.CreatedAt, 103) AS FeedbackDate " +
-                    "FROM OrderFeedback f ORDER BY f.CreatedAt DESC",
+                    "FROM ServiceRating f ORDER BY f.CreatedAt DESC",
                     new SqlParameter("@n", topN));
             }
             catch (SqlException)
             {
                 return DatabaseHelper.GetDataTable(
-                    "SELECT TOP(@n) Rating, ISNULL(Comment,'') AS Comment, '' AS FeedbackDate FROM OrderFeedback",
+                    "SELECT TOP(@n) Rating, ISNULL(Comment,'') AS Comment, '' AS FeedbackDate FROM ServiceRating",
                     new SqlParameter("@n", topN));
             }
         }

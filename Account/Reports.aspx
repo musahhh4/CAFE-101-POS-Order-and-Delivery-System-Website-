@@ -114,10 +114,33 @@
             <div class="card"><h4 style="margin:0 0 6px;font-size:13px;color:var(--sub);">Completion rate</h4>
                 <div class="price" style="font-size:22px;"><asp:Label ID="lblDeliveryCompletionRate" runat="server" Text="0" />%</div></div>
         </div>
-        <p class="empty-state" style="font-size:12.5px;margin-top:16px;">
-            Average delivery time isn't shown here yet &mdash; we currently only store each order's latest
-            status, not a full history of every status change, so there's no data to calculate a duration
-            from. Logging a timestamp at each status change would let us add this in future.
+        <div class="grid grid-2" style="margin-top:16px;">
+            <div class="card"><h4 style="margin:0 0 6px;font-size:13px;color:var(--sub);">Average time: order placed &rarr; delivered</h4>
+                <div class="price" style="font-size:22px;"><asp:Label ID="lblAvgDeliveryTotal" runat="server" Text="&mdash;" /></div></div>
+            <div class="card"><h4 style="margin:0 0 6px;font-size:13px;color:var(--sub);">Average time on the road</h4>
+                <div class="price" style="font-size:22px;"><asp:Label ID="lblAvgDeliveryRoad" runat="server" Text="&mdash;" /></div></div>
+        </div>
+
+        <h4 style="text-align:left;max-width:1160px;margin:22px auto 10px;">By delivery person</h4>
+        <table style="max-width:1000px;">
+            <tr><th>Delivery person</th><th>Delivered</th><th>Avg on the road</th><th>Avg order &rarr; door</th><th>Customer service rating</th></tr>
+            <asp:Repeater ID="rptDrivers" runat="server">
+                <ItemTemplate>
+                    <tr>
+                        <td><%# Eval("DriverName") %></td>
+                        <td><%# Eval("Delivered") %></td>
+                        <td><%# Mins(Eval("AvgOnRoadMinutes")) %></td>
+                        <td><%# Mins(Eval("AvgTotalMinutes")) %></td>
+                        <td><%# Rating(Eval("AvgRating"), Eval("RatingCount")) %></td>
+                    </tr>
+                </ItemTemplate>
+            </asp:Repeater>
+        </table>
+        <asp:Label ID="lblNoDrivers" runat="server" CssClass="empty-state" Visible="false"
+            Text="No completed deliveries with a recorded delivery person in this period yet." />
+        <p class="empty-state" style="font-size:12.5px;margin-top:12px;">
+            Times start from the moment each status is recorded by the delivery person. Ratings are the
+            customers' service ratings on the orders each person delivered.
         </p>
     </section>
 

@@ -646,7 +646,7 @@ namespace Cafe101Website.Code
                 "CASE WHEN o.ScheduledFor IS NULL THEN '' ELSE ' (scheduled for '+CONVERT(NVARCHAR(5),o.ScheduledFor,103)+' '+CONVERT(NVARCHAR(5),o.ScheduledFor,108)+')' END AS OrderTime, " +
                 "CASE WHEN o.Status='Pending' THEN 1 ELSE 0 END AS CanCancel, " +
                 "CASE WHEN o.Status IN ('Served','Delivered','Collected') AND ( " +
-                " NOT EXISTS (SELECT 1 FROM OrderFeedback f WHERE f.OrderID=o.OrderID) OR " +
+                " NOT EXISTS (SELECT 1 FROM ServiceRating f WHERE f.OrderID=o.OrderID) OR " +
                 " EXISTS (SELECT 1 FROM OrderItems oi WHERE oi.OrderID=o.OrderID " +
                 " AND NOT EXISTS (SELECT 1 FROM Review r WHERE r.OrderID=o.OrderID AND r." + itemColumn + "=oi.ItemID AND r.CustomerID=o.CustomerID))) " +
                 " THEN 1 ELSE 0 END AS CanReview " +
@@ -680,6 +680,34 @@ namespace Cafe101Website.Code
                 "SELECT OrderID, CustomerName, ISNULL(DeliveryAddress,'') AS DeliveryAddress, Status, TotalAmount, " +
                 "CASE WHEN ScheduledFor IS NULL THEN 'ASAP' ELSE CONVERT(NVARCHAR(5),ScheduledFor,108)+' ('+CONVERT(NVARCHAR(5),ScheduledFor,103)+')' END AS DueText " +
                 "FROM Orders WHERE OrderType='Delivery' AND Status IN ('Ready','OutForDelivery') ORDER BY ISNULL(ScheduledFor, CreatedAt) ASC");
+
+        // Delivery person moves a delivery order along and is recorded against it:
+        //   Ready -> OutForDelivery : this driver takes the order (DeliveryStaffID, DispatchedAt)
+        //   OutForDelivery -> Delivered : only the driver who took it can finish it (DeliveredAt)
+        // Returns false if another driver already owns the order.
+        // If the tracking columns haven't been added yet (Database/add_delivery_tracking.sql),
+        // it falls back to a plain status update so deliveries keep working.
+        public static bool AdvanceDeliveryStatus(int orderId, string newStatus, int staffUserId)
+        {
+            try
+            {
+                int rows = ExecuteNonQuery(
+                    "UPDATE Orders SET Status=@s, UpdatedAt=GETDATE(), " +
+                    "DeliveryStaffID = ISNULL(DeliveryStaffID, @u), " +
+                    "DispatchedAt = CASE WHEN @s='OutForDelivery' THEN GETDATE() ELSE DispatchedAt END, " +
+                    "DeliveredAt = CASE WHEN @s='Delivered' THEN GETDATE() ELSE DeliveredAt END " +
+                    "WHERE OrderID=@id AND OrderType='Delivery' AND (DeliveryStaffID IS NULL OR DeliveryStaffID=@u)",
+                    new SqlParameter("@s", newStatus), new SqlParameter("@id", orderId), new SqlParameter("@u", staffUserId));
+                return rows > 0;
+            }
+            catch (SqlException ex)
+            {
+                if (ex.Number != 207) throw;               // 207 = invalid column name (SQL not run yet)
+                Logger.LogError("AdvanceDeliveryStatus (tracking columns missing - run Database/add_delivery_tracking.sql)", ex);
+                AdvanceDeliveryStatus(orderId, newStatus);
+                return true;
+            }
+        }
 
         public static void AdvanceDeliveryStatus(int orderId, string newStatus) =>
             ExecuteNonQuery("UPDATE Orders SET Status=@s,UpdatedAt=GETDATE() WHERE OrderID=@id",
@@ -770,17 +798,17 @@ namespace Cafe101Website.Code
         // \u2500\u2500 CUSTOMER FEEDBACK (rating + comment after fulfilment) \u2500\u2500\u2500\u2500\u2500\u2500\u2500
         public static bool HasFeedback(int orderId) =>
             Convert.ToInt32(ExecuteScalar(
-                "SELECT COUNT(*) FROM OrderFeedback WHERE OrderID=@id", new SqlParameter("@id", orderId)) ?? 0) > 0;
+                "SELECT COUNT(*) FROM ServiceRating WHERE OrderID=@id", new SqlParameter("@id", orderId)) ?? 0) > 0;
 
         // ---- SERVICE RATING (order-level) -------------------------------------------------
         // Rates the whole experience (staff, speed, accuracy, delivery) - separate from the
-        // per-item Review table. Stored in OrderFeedback, which the manager's feedback summary
+        // per-item Review table. Stored in ServiceRating, which the manager's feedback summary
         // and the home-page testimonials already read.
         // Returns: "ok" (may rate now) | "done" (already rated) | "notdone" (order not complete) | "notyours".
         public static string GetServiceRatingEligibility(int orderId, int customerId)
         {
             var dt = GetDataTable(
-                "SELECT o.Status, CASE WHEN EXISTS (SELECT 1 FROM OrderFeedback f WHERE f.OrderID=o.OrderID) THEN 1 ELSE 0 END AS Rated " +
+                "SELECT o.Status, CASE WHEN EXISTS (SELECT 1 FROM ServiceRating f WHERE f.OrderID=o.OrderID) THEN 1 ELSE 0 END AS Rated " +
                 "FROM Orders o WHERE o.OrderID=@o AND o.CustomerID=@c",
                 new SqlParameter("@o", orderId), new SqlParameter("@c", customerId));
             if (dt.Rows.Count == 0) return "notyours";
@@ -791,7 +819,7 @@ namespace Cafe101Website.Code
 
         public static int? GetServiceRating(int orderId)
         {
-            object r = ExecuteScalar("SELECT TOP 1 Rating FROM OrderFeedback WHERE OrderID=@o ORDER BY CreatedAt DESC", new SqlParameter("@o", orderId));
+            object r = ExecuteScalar("SELECT TOP 1 Rating FROM ServiceRating WHERE OrderID=@o ORDER BY CreatedAt DESC", new SqlParameter("@o", orderId));
             return r == null || r == DBNull.Value ? (int?)null : Convert.ToInt32(r);
         }
 
@@ -806,12 +834,50 @@ namespace Cafe101Website.Code
 
         static bool SubmitServiceRatingCore(int orderId, int customerId, int rating, string comment) =>
             ExecuteNonQuery(
-                "INSERT INTO OrderFeedback (OrderID, Rating, Comment) " +
-                "SELECT @o, @r, @c WHERE @r BETWEEN 1 AND 5 " +
+                "INSERT INTO ServiceRating (OrderID, CustomerID, Rating, Comment) " +
+                "SELECT @o, @cid, @r, @c WHERE @r BETWEEN 1 AND 5 " +
                 "AND EXISTS (SELECT 1 FROM Orders WHERE OrderID=@o AND CustomerID=@cid AND Status IN ('Served','Delivered','Collected')) " +
-                "AND NOT EXISTS (SELECT 1 FROM OrderFeedback WHERE OrderID=@o)",
+                "AND NOT EXISTS (SELECT 1 FROM ServiceRating WHERE OrderID=@o)",
                 new SqlParameter("@o", orderId), new SqlParameter("@cid", customerId), new SqlParameter("@r", rating),
                 new SqlParameter("@c", string.IsNullOrWhiteSpace(comment) ? (object)DBNull.Value : comment.Trim())) > 0;
+
+        // ---- SCHEMA SELF-CHECK --------------------------------------------------------------
+        // Runs once when the site starts (Global.asax). It ONLY creates what is missing - the
+        // ServiceRating table and the three delivery-tracking columns on Orders - and never
+        // alters or drops anything that exists. Every step is isolated: if the database login
+        // lacks permission, or the database is unreachable, it is logged and the site still starts.
+        // (The same statements are in Database/add_service_rating.sql and add_delivery_tracking.sql
+        // if you would rather run them by hand in SSMS.)
+        public static void EnsureSchema()
+        {
+            string[] steps =
+            {
+                "IF OBJECT_ID('dbo.ServiceRating','U') IS NULL " +
+                "CREATE TABLE dbo.ServiceRating (" +
+                "  RatingID   INT IDENTITY(1,1) PRIMARY KEY, " +
+                "  OrderID    INT NOT NULL, " +
+                "  CustomerID INT NULL, " +
+                "  Rating     INT NOT NULL CHECK (Rating BETWEEN 1 AND 5), " +
+                "  Comment    NVARCHAR(500) NULL, " +
+                "  CreatedAt  DATETIME NOT NULL DEFAULT GETDATE(), " +
+                "  CONSTRAINT UQ_ServiceRating_Order UNIQUE (OrderID), " +
+                "  CONSTRAINT FK_ServiceRating_Order FOREIGN KEY (OrderID) REFERENCES dbo.Orders(OrderID) ON DELETE CASCADE)",
+                "IF COL_LENGTH('dbo.Orders','DeliveryStaffID') IS NULL ALTER TABLE dbo.Orders ADD DeliveryStaffID INT NULL",
+                "IF COL_LENGTH('dbo.Orders','DispatchedAt') IS NULL ALTER TABLE dbo.Orders ADD DispatchedAt DATETIME NULL",
+                "IF COL_LENGTH('dbo.Orders','DeliveredAt') IS NULL ALTER TABLE dbo.Orders ADD DeliveredAt DATETIME NULL"
+            };
+            foreach (string sql in steps)
+            {
+                try { ExecuteNonQuery(sql); }
+                catch (SqlException ex)
+                {
+                    Logger.LogError("DatabaseHelper.EnsureSchema", ex);
+                    // Server not reachable: don't wait for a timeout on every remaining step.
+                    if (ex.Number == -1 || ex.Number == 2 || ex.Number == 40 || ex.Number == 53 || ex.Number == 258) break;
+                }
+                catch (Exception ex) { Logger.LogError("DatabaseHelper.EnsureSchema", ex); }
+            }
+        }
 
         public static string GetOrderType(int orderId) =>
             Convert.ToString(ExecuteScalar("SELECT OrderType FROM Orders WHERE OrderID=@id", new SqlParameter("@id", orderId))) ?? "";
@@ -827,20 +893,20 @@ namespace Cafe101Website.Code
 
         static void SubmitFeedbackCore(int orderId, int rating, string comment) =>
             ExecuteNonQuery(
-                "INSERT INTO OrderFeedback (OrderID, Rating, Comment) VALUES (@oid,@r,@c)",
+                "INSERT INTO ServiceRating (OrderID, Rating, Comment) VALUES (@oid,@r,@c)",
                 new SqlParameter("@oid", orderId), new SqlParameter("@r", rating),
                 new SqlParameter("@c", (object)comment ?? DBNull.Value));
 
         public static DataTable GetFeedbackSummary() =>
             GetDataTable(
                 "SELECT AVG(CAST(Rating AS DECIMAL(3,2))) AS AvgRating, COUNT(*) AS TotalReviews " +
-                "FROM OrderFeedback");
+                "FROM ServiceRating");
 
         public static DataTable GetRecentFeedback(int topN = 8) =>
             GetDataTable(
                 "SELECT TOP(@n) f.Rating, ISNULL(f.Comment,'') AS Comment, " +
                 "CONVERT(NVARCHAR,f.CreatedAt,103) AS FeedbackDate, o.OrderID " +
-                "FROM OrderFeedback f JOIN Orders o ON f.OrderID=o.OrderID " +
+                "FROM ServiceRating f JOIN Orders o ON f.OrderID=o.OrderID " +
                 "ORDER BY f.CreatedAt DESC", new SqlParameter("@n", topN));
 
         // -- PUBLIC SOCIAL PROOF (Home page) -----------------------------
@@ -852,7 +918,7 @@ namespace Cafe101Website.Code
             GetDataTable(
                 "SELECT TOP(@n) f.Rating, f.Comment, " +
                 "ISNULL(u.FirstName,'A Cafe101 customer') AS ReviewerName " +
-                "FROM OrderFeedback f " +
+                "FROM ServiceRating f " +
                 "JOIN Orders o ON f.OrderID=o.OrderID " +
                 "LEFT JOIN Users u ON o.CustomerID=u.UserID " +
                 "WHERE f.Rating>=4 AND LEN(ISNULL(f.Comment,''))>0 " +

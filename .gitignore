@@ -361,3 +361,7 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Cafe101 secrets - never commit
+secrets.config
+App_Data/error.log
