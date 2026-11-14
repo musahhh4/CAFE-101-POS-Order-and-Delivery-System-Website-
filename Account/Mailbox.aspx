@@ -11,6 +11,7 @@
                 <asp:DropDownList ID="ddlFilter" runat="server" AutoPostBack="true" OnSelectedIndexChanged="ddlFilter_Changed">
                     <asp:ListItem Text="All messages" Value="" />
                     <asp:ListItem Text="Scheduled orders" Value="Scheduled order" />
+                    <asp:ListItem Text="Customer messages" Value="Contact" />
                     <asp:ListItem Text="Reviews" Value="Review" />
                 </asp:DropDownList>
                 <asp:Button ID="btnMarkAll" runat="server" Text="Mark all as read" CssClass="btn btn-outline" OnClick="btnMarkAll_Click" />
@@ -42,7 +43,7 @@
                 </ItemTemplate>
             </asp:Repeater>
             <asp:Panel ID="pnlEmpty" runat="server" Visible="false" CssClass="empty-state">
-                <p>Your mailbox is empty. Scheduled orders and customer reviews will appear here.</p>
+                <p>Your mailbox is empty. Customer messages, scheduled orders and reviews will appear here.</p>
             </asp:Panel>
         </div>
     </section>

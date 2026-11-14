@@ -21,6 +21,18 @@
         </div>
     </section>
 
+<<<<<<< HEAD
+    <section class="section section-alt">
+        <h2 style="text-align:left;">Orders are run from the FES</h2>
+        <p class="lede" style="text-align:left;margin-bottom:0;max-width:820px;">
+            Kitchen and counter staff prepare orders &mdash; including online orders &mdash; and mark them <strong>Ready</strong>
+            in the Caf&eacute;101 desktop app (FES). Customers are notified automatically as soon as their order is ready, and delivery
+            staff take it from there. This page is for monitoring: sales, stock, and how the team is performing.
+        </p>
+    </section>
+
+=======
+>>>>>>> origin/master
     <section class="section">
         <div class="grid grid-2">
             <div>
@@ -49,6 +61,10 @@
         </div>
     </section>
 
+<<<<<<< HEAD
+
+=======
+>>>>>>> origin/master
     <section class="section">
         <p class="empty-state" style="font-size:13px;">
             This dashboard shows today's live operations. For sales trends, peak hours, online vs

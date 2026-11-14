@@ -490,6 +490,31 @@ namespace Cafe101Website.Code
             ExecuteNonQuery("UPDATE Orders SET PaymentStatus='Paid' WHERE OrderID=@id AND PaymentStatus<>'Paid'",
                 new SqlParameter("@id", orderId));
 
+        // True only for the call that actually flipped Unpaid -> Paid, so a payment that is reported
+        // twice (PayFast notify + the customer's browser return) sends the confirmation email once.
+        public static bool TryMarkOrderPaid(int orderId) =>
+            ExecuteNonQuery("UPDATE Orders SET PaymentStatus='Paid' WHERE OrderID=@id AND PaymentStatus<>'Paid'",
+                new SqlParameter("@id", orderId)) > 0;
+
+        // Everything the confirmation / ready emails need, in one row.
+        public static DataTable GetOrderConfirmationData(int orderId) =>
+            GetDataTable(
+                "SELECT o.OrderID, o.CustomerName, ISNULL(u.Email,'') AS CustomerEmail, o.OrderType, " +
+                "ISNULL(o.DeliveryAddress,'') AS DeliveryAddress, ISNULL(o.PaymentMethod,'') AS PaymentMethod, " +
+                "o.PaymentStatus, o.Subtotal, ISNULL(o.DiscountAmount,0) AS DiscountAmount, o.TotalAmount, o.ScheduledFor " +
+                "FROM Orders o LEFT JOIN Users u ON o.CustomerID=u.UserID WHERE o.OrderID=@id",
+                new SqlParameter("@id", orderId));
+
+        // Customer orders the kitchen (FES) has just marked Ready that nobody has been told about yet.
+        // Claiming is one atomic UPDATE, so each order is announced exactly once.
+        public static DataTable ClaimReadyOrders() =>
+            GetDataTable(
+                "DECLARE @t TABLE (OrderID INT); " +
+                "UPDATE TOP (25) Orders SET ReadyNotifiedAt = GETDATE() OUTPUT INSERTED.OrderID INTO @t " +
+                "WHERE ReadyNotifiedAt IS NULL AND CustomerID IS NOT NULL " +
+                "AND Status IN ('Ready','ReadyForCollection') AND CreatedAt > DATEADD(DAY,-14,GETDATE()); " +
+                "SELECT OrderID FROM @t");
+
         // South African time - the cafe's clock, whatever time zone the server runs in.
         public static DateTime SouthAfricaNow()
         {
@@ -537,6 +562,23 @@ namespace Cafe101Website.Code
             catch (Exception ex) { Logger.LogError("DatabaseHelper.PostManagerMail", ex); }
         }
 
+        // Same as PostManagerMail, but tells the caller whether it worked - the Contact form must not
+        // tell a visitor "message sent" if it was not.
+        public static bool PostManagerMailChecked(string category, string subject, string body, string relatedUrl = null)
+        {
+            try
+            {
+                if (subject != null && subject.Length > 150) subject = subject.Substring(0, 150);
+                if (body != null && body.Length > 1000) body = body.Substring(0, 1000);
+                ExecuteNonQuery(
+                    "INSERT INTO ManagerMailbox (Category, Subject, Body, RelatedUrl) VALUES (@c,@s,@b,@u)",
+                    new SqlParameter("@c", category), new SqlParameter("@s", subject),
+                    new SqlParameter("@b", body), new SqlParameter("@u", (object)relatedUrl ?? DBNull.Value));
+                return true;
+            }
+            catch (Exception ex) { Logger.LogError("DatabaseHelper.PostManagerMailChecked", ex); return false; }
+        }
+
         public static int GetUnreadManagerMailCount() =>
             Convert.ToInt32(ExecuteScalar("SELECT COUNT(*) FROM ManagerMailbox WHERE IsRead=0"));
 
@@ -554,7 +596,7 @@ namespace Cafe101Website.Code
             ExecuteNonQuery("UPDATE ManagerMailbox SET IsRead=1 WHERE IsRead=0");
 
         // New order / service rating -> manager mailbox
-        static void PostOrderReviewMail(int orderId, int rating, string comment)
+        static void PostOrderReviewMail(int orderId, int rating, string comment, int? deliveryRating = null)
         {
             try
             {
@@ -563,7 +605,8 @@ namespace Cafe101Website.Code
                 PostManagerMail("Review",
                     "New order review: " + rating + "/5 for order #" + orderId,
                     "Customer: " + (string.IsNullOrWhiteSpace(who) ? "Cafe101 customer" : who) + "\n" +
-                    "Rating: " + rating + "/5\n" +
+                    "Service rating: " + rating + "/5\n" +
+                    (deliveryRating.HasValue ? "Delivery rating: " + deliveryRating.Value + "/5\n" : "") +
                     "Comment: " + (string.IsNullOrWhiteSpace(comment) ? "(no comment left)" : comment),
                     "~/Account/Reports.aspx");
             }
@@ -825,21 +868,57 @@ namespace Cafe101Website.Code
 
         // One rating per order, only from the customer who placed it, only once it is complete.
         // The checks live inside the INSERT so a double-click cannot save two ratings.
-        public static bool SubmitServiceRating(int orderId, int customerId, int rating, string comment)
+        // deliveryRating is only used for Delivery orders: it rates the delivery itself (the driver),
+        // separately from the overall service rating.
+        public static bool SubmitServiceRating(int orderId, int customerId, int rating, string comment, int? deliveryRating = null)
         {
-            bool saved = SubmitServiceRatingCore(orderId, customerId, rating, comment);
-            if (saved) PostOrderReviewMail(orderId, rating, comment);
+            bool saved = SubmitServiceRatingCore(orderId, customerId, rating, comment, deliveryRating);
+            if (saved) PostOrderReviewMail(orderId, rating, comment, deliveryRating);
             return saved;
         }
 
-        static bool SubmitServiceRatingCore(int orderId, int customerId, int rating, string comment) =>
-            ExecuteNonQuery(
-                "INSERT INTO ServiceRating (OrderID, CustomerID, Rating, Comment) " +
-                "SELECT @o, @cid, @r, @c WHERE @r BETWEEN 1 AND 5 " +
+        static bool SubmitServiceRatingCore(int orderId, int customerId, int rating, string comment, int? deliveryRating)
+        {
+            object commentValue = string.IsNullOrWhiteSpace(comment) ? (object)DBNull.Value : comment.Trim();
+            string checks =
+                "WHERE @r BETWEEN 1 AND 5 " +
                 "AND EXISTS (SELECT 1 FROM Orders WHERE OrderID=@o AND CustomerID=@cid AND Status IN ('Served','Delivered','Collected')) " +
-                "AND NOT EXISTS (SELECT 1 FROM ServiceRating WHERE OrderID=@o)",
-                new SqlParameter("@o", orderId), new SqlParameter("@cid", customerId), new SqlParameter("@r", rating),
-                new SqlParameter("@c", string.IsNullOrWhiteSpace(comment) ? (object)DBNull.Value : comment.Trim())) > 0;
+                "AND NOT EXISTS (SELECT 1 FROM ServiceRating WHERE OrderID=@o)";
+            try
+            {
+                return ExecuteNonQuery(
+                    "INSERT INTO ServiceRating (OrderID, CustomerID, Rating, DeliveryRating, Comment) " +
+                    "SELECT @o, @cid, @r, @dr, @c " + checks + " AND (@dr IS NULL OR @dr BETWEEN 1 AND 5)",
+                    new SqlParameter("@o", orderId), new SqlParameter("@cid", customerId), new SqlParameter("@r", rating),
+                    new SqlParameter("@dr", SqlDbType.Int) { Value = deliveryRating.HasValue ? (object)deliveryRating.Value : DBNull.Value },
+                    new SqlParameter("@c", commentValue)) > 0;
+            }
+            catch (SqlException ex)
+            {
+                if (ex.Number != 207) throw;       // 207 = DeliveryRating column not added yet: save without it
+                Logger.LogError("SubmitServiceRating (DeliveryRating column missing)", ex);
+                return ExecuteNonQuery(
+                    "INSERT INTO ServiceRating (OrderID, CustomerID, Rating, Comment) SELECT @o, @cid, @r, @c " + checks,
+                    new SqlParameter("@o", orderId), new SqlParameter("@cid", customerId), new SqlParameter("@r", rating),
+                    new SqlParameter("@c", commentValue)) > 0;
+            }
+        }
+
+        // Both stars for the "thank you" panel (DeliveryRating is NULL for non-delivery orders).
+        public static DataTable GetServiceRatingDetails(int orderId)
+        {
+            try
+            {
+                return GetDataTable("SELECT TOP 1 Rating, DeliveryRating FROM ServiceRating WHERE OrderID=@o ORDER BY CreatedAt DESC",
+                    new SqlParameter("@o", orderId));
+            }
+            catch (SqlException ex)
+            {
+                if (ex.Number != 207) throw;
+                return GetDataTable("SELECT TOP 1 Rating, CAST(NULL AS INT) AS DeliveryRating FROM ServiceRating WHERE OrderID=@o ORDER BY CreatedAt DESC",
+                    new SqlParameter("@o", orderId));
+            }
+        }
 
         // ---- SCHEMA SELF-CHECK --------------------------------------------------------------
         // Runs once when the site starts (Global.asax). It ONLY creates what is missing - the
@@ -864,7 +943,13 @@ namespace Cafe101Website.Code
                 "  CONSTRAINT FK_ServiceRating_Order FOREIGN KEY (OrderID) REFERENCES dbo.Orders(OrderID) ON DELETE CASCADE)",
                 "IF COL_LENGTH('dbo.Orders','DeliveryStaffID') IS NULL ALTER TABLE dbo.Orders ADD DeliveryStaffID INT NULL",
                 "IF COL_LENGTH('dbo.Orders','DispatchedAt') IS NULL ALTER TABLE dbo.Orders ADD DispatchedAt DATETIME NULL",
-                "IF COL_LENGTH('dbo.Orders','DeliveredAt') IS NULL ALTER TABLE dbo.Orders ADD DeliveredAt DATETIME NULL"
+                "IF COL_LENGTH('dbo.Orders','DeliveredAt') IS NULL ALTER TABLE dbo.Orders ADD DeliveredAt DATETIME NULL",
+                "IF COL_LENGTH('dbo.ServiceRating','DeliveryRating') IS NULL ALTER TABLE dbo.ServiceRating ADD DeliveryRating INT NULL",
+                // ReadyNotifiedAt: when the customer was told "your order is ready". The first time it is added,
+                // orders that are ALREADY Ready are marked as notified so nobody gets an email about an old order.
+                "IF COL_LENGTH('dbo.Orders','ReadyNotifiedAt') IS NULL BEGIN " +
+                "ALTER TABLE dbo.Orders ADD ReadyNotifiedAt DATETIME NULL; " +
+                "EXEC('UPDATE dbo.Orders SET ReadyNotifiedAt = GETDATE() WHERE Status IN (''Ready'',''ReadyForCollection'')'); END"
             };
             foreach (string sql in steps)
             {

@@ -8,8 +8,7 @@ namespace Cafe101Website.Account
         protected void Page_Load(object sender, EventArgs e)
         {
             if (!AccessControl.Require(this, "Manager", "Owner")) return;
-            // Must rebind every request \u2014 see the note in Menu.aspx.cs for why
-            // this can't be guarded by !IsPostBack (breaks the Advance buttons).
+            // Monitoring only - orders themselves are run from the FES.
             LoadDashboard();
         }
 

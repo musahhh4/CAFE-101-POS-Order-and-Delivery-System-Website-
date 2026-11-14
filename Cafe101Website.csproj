@@ -164,6 +164,7 @@
     <Content Include="AccessDenied.aspx" />
     <Content Include="Assistant.ashx" />
     <Content Include="CartApi.ashx" />
+    <Content Include="EmailTest.aspx" />
     <Content Include="Feedback.aspx" />
     <Content Include="Web.config" />
     <Content Include="Global.asax">
@@ -211,6 +212,14 @@
     </Compile>
     <Compile Include="Code\DatabaseHelper.cs" />
     <Compile Include="Code\CartApi.cs" />
+    <Compile Include="Code\OrderNotifier.cs" />
+    <Compile Include="EmailTest.aspx.cs">
+      <DependentUpon>EmailTest.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="EmailTest.aspx.designer.cs">
+      <DependentUpon>EmailTest.aspx</DependentUpon>
+    </Compile>
     <Compile Include="Code\DiscountHelper.cs" />
     <Compile Include="Code\ReportsData.cs" />
     <Compile Include="Code\WelcomeDiscount.cs" />

@@ -123,7 +123,7 @@
 
         <h4 style="text-align:left;max-width:1160px;margin:22px auto 10px;">By delivery person</h4>
         <table style="max-width:1000px;">
-            <tr><th>Delivery person</th><th>Delivered</th><th>Avg on the road</th><th>Avg order &rarr; door</th><th>Customer service rating</th></tr>
+            <tr><th>Delivery person</th><th>Delivered</th><th>Avg on the road</th><th>Avg order &rarr; door</th><th>Delivery rating</th></tr>
             <asp:Repeater ID="rptDrivers" runat="server">
                 <ItemTemplate>
                     <tr>
@@ -140,7 +140,7 @@
             Text="No completed deliveries with a recorded delivery person in this period yet." />
         <p class="empty-state" style="font-size:12.5px;margin-top:12px;">
             Times start from the moment each status is recorded by the delivery person. Ratings are the
-            customers' service ratings on the orders each person delivered.
+            customers' delivery ratings (1&ndash;5 stars) on the orders each person delivered.
         </p>
     </section>
 

@@ -19,14 +19,27 @@
                 <input type="radio" id="svc1" name="svcRating" value="1" /><label for="svc1" title="Very poor">&#9733;</label>
             </div>
             <div id="svcHint" style="font-size:12.5px;color:var(--sub);margin:4px 0 12px;">Tap a star: 1 = very poor, 5 = excellent</div>
+            <%-- Delivery orders only: rate the delivery itself (punctuality, care, courtesy) --%>
+            <asp:Panel ID="pnlDeliveryStars" runat="server" Visible="false" style="margin:6px 0 4px;">
+                <h3 style="margin:14px 0 4px;">How was the delivery?</h3>
+                <p class="desc">Rate the delivery itself &mdash; was it on time, and was your order handled with care?</p>
+                <div class="star-rating" id="dlvGroup" role="radiogroup" aria-label="Delivery rating out of 5">
+                    <input type="radio" id="dlv5" name="dlvRating" value="5" /><label for="dlv5" title="Excellent">&#9733;</label>
+                    <input type="radio" id="dlv4" name="dlvRating" value="4" /><label for="dlv4" title="Good">&#9733;</label>
+                    <input type="radio" id="dlv3" name="dlvRating" value="3" /><label for="dlv3" title="Okay">&#9733;</label>
+                    <input type="radio" id="dlv2" name="dlvRating" value="2" /><label for="dlv2" title="Poor">&#9733;</label>
+                    <input type="radio" id="dlv1" name="dlvRating" value="1" /><label for="dlv1" title="Very poor">&#9733;</label>
+                </div>
+                <div id="dlvHint" style="font-size:12.5px;color:var(--sub);margin:4px 0 12px;">Tap a star: 1 = very poor, 5 = excellent</div>
+            </asp:Panel>
             <asp:TextBox ID="txtServiceComment" runat="server" TextMode="MultiLine" Rows="3" MaxLength="500"
                 placeholder="Anything to add about the service? (optional)" style="width:100%;margin-bottom:12px;" />
-            <asp:Button ID="btnServiceRating" runat="server" Text="Submit service rating" CssClass="btn btn-primary"
+            <asp:Button ID="btnServiceRating" runat="server" Text="Submit my rating" CssClass="btn btn-primary"
                 OnClick="btnServiceRating_Click"
-                OnClientClick="if (!document.querySelector('input[name=svcRating]:checked')) { var h=document.getElementById('svcHint'); h.textContent='Please choose a star rating first.'; h.style.color='var(--danger)'; return false; }" />
+                OnClientClick="var ok = true; if (!document.querySelector('input[name=svcRating]:checked')) { var h=document.getElementById('svcHint'); h.textContent='Please choose a star rating for our service.'; h.style.color='var(--danger)'; ok = false; } if (document.getElementById('dlvGroup') && !document.querySelector('input[name=dlvRating]:checked')) { var d=document.getElementById('dlvHint'); d.textContent='Please choose a star rating for the delivery.'; d.style.color='var(--danger)'; ok = false; } return ok;" />
         </asp:Panel>
         <asp:Panel ID="pnlServiceDone" runat="server" Visible="false" CssClass="alert alert-success" style="display:block;margin-bottom:22px;">
-            &#10003; Thank you for rating our service! <asp:Literal ID="litServiceStars" runat="server" />
+            &#10003; Thank you for your rating! <asp:Literal ID="litServiceStars" runat="server" />
         </asp:Panel>
 
         <h2 style="margin:26px 0 6px;">Rate the items</h2>

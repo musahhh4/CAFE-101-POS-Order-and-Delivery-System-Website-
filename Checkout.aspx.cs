@@ -274,6 +274,11 @@ namespace Cafe101Website
 
                 Session["Cart"] = null;
 
+                // Order confirmation email (runs in the background, never fails checkout). Online payments are
+                // emailed once PayFast confirms the payment, so an abandoned payment never gets a "confirmed" email.
+                if (ddlPayment.SelectedValue != "Online Payment")
+                    EmailService.SendOrderConfirmation(orderId);
+
                 if (ddlPayment.SelectedValue == "Online Payment")
                     Response.Redirect("~/PayFastRedirect.aspx?orderId=" + orderId);
                 else

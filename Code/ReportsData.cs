@@ -121,10 +121,10 @@ namespace Cafe101Website.Code
                 "SELECT u.UserID, u.FirstName + ' ' + u.LastName AS DriverName, COUNT(*) AS Delivered, " +
                 "AVG(CAST(DATEDIFF(MINUTE, o.DispatchedAt, o.DeliveredAt) AS FLOAT)) AS AvgOnRoadMinutes, " +
                 "AVG(CAST(DATEDIFF(MINUTE, o.CreatedAt, o.DeliveredAt) AS FLOAT)) AS AvgTotalMinutes, " +
-                "(SELECT AVG(CAST(f.Rating AS FLOAT)) FROM ServiceRating f JOIN Orders o2 ON o2.OrderID=f.OrderID " +
-                "  WHERE o2.DeliveryStaffID=u.UserID AND o2.OrderType='Delivery' AND o2.DeliveredAt >= @from AND o2.DeliveredAt < @to) AS AvgRating, " +
+                "(SELECT AVG(CAST(f.DeliveryRating AS FLOAT)) FROM ServiceRating f JOIN Orders o2 ON o2.OrderID=f.OrderID " +
+                "  WHERE o2.DeliveryStaffID=u.UserID AND o2.OrderType='Delivery' AND o2.DeliveredAt >= @from AND o2.DeliveredAt < @to AND f.DeliveryRating IS NOT NULL) AS AvgRating, " +
                 "(SELECT COUNT(*) FROM ServiceRating f JOIN Orders o2 ON o2.OrderID=f.OrderID " +
-                "  WHERE o2.DeliveryStaffID=u.UserID AND o2.OrderType='Delivery' AND o2.DeliveredAt >= @from AND o2.DeliveredAt < @to) AS RatingCount " +
+                "  WHERE o2.DeliveryStaffID=u.UserID AND o2.OrderType='Delivery' AND o2.DeliveredAt >= @from AND o2.DeliveredAt < @to AND f.DeliveryRating IS NOT NULL) AS RatingCount " +
                 "FROM Orders o JOIN Users u ON u.UserID = o.DeliveryStaffID " +
                 "WHERE o.OrderType='Delivery' AND o.Status='Delivered' AND o.DeliveredAt >= @from AND o.DeliveredAt < @to " +
                 "GROUP BY u.UserID, u.FirstName, u.LastName ORDER BY COUNT(*) DESC",

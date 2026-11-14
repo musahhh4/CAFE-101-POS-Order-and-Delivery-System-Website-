@@ -50,6 +50,11 @@ namespace Cafe101Website.Account
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblLowStockCount;
 
+<<<<<<< HEAD
+
+
+=======
+>>>>>>> origin/master
         /// <summary>
         /// rptTopSellers control.
         /// </summary>
@@ -85,5 +90,10 @@ namespace Cafe101Website.Account
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblNoLowStock;
+<<<<<<< HEAD
+
+
+=======
+>>>>>>> origin/master
     }
 }

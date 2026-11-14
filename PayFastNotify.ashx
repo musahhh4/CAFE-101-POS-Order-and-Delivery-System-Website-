@@ -41,7 +41,8 @@ namespace Cafe101Website
 
                 if (paymentStatus == "COMPLETE" && int.TryParse(orderIdRaw, out int orderId))
                 {
-                    DatabaseHelper.MarkOrderPaid(orderId);
+                    if (DatabaseHelper.TryMarkOrderPaid(orderId))
+                        EmailService.SendOrderConfirmation(orderId);
                 }
 
                 context.Response.Write("ok");

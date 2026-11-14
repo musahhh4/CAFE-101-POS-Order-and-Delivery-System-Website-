@@ -16,12 +16,15 @@
                    href="https://www.google.com/maps/dir/?api=1&destination=UKZN+Westville+Campus,+Durban" target="_blank" rel="noopener">Get directions &rarr;</a>
             </div>
             <div class="card">
-                <asp:Label ID="lblSent" runat="server" CssClass="alert alert-success" Visible="false" Text="Thanks &mdash; we've received your message." style="display:block;" />
-                <div class="field"><label>Name</label><asp:TextBox ID="txtName" runat="server" />
+                <asp:Label ID="lblSent" runat="server" CssClass="alert alert-success" Visible="false" Text="Thanks &mdash; we've received your message and passed it to our manager. We'll reply by email." style="display:block;" />
+                <asp:Label ID="lblFail" runat="server" CssClass="alert alert-danger" Visible="false" style="display:block;" />
+                <div class="field"><label>Name</label><asp:TextBox ID="txtName" runat="server" MaxLength="80" />
                     <asp:RequiredFieldValidator runat="server" ControlToValidate="txtName" CssClass="field-error" Text="Required" Display="Dynamic" /></div>
-                <div class="field"><label>Email</label><asp:TextBox ID="txtEmail" runat="server" TextMode="Email" />
-                    <asp:RequiredFieldValidator runat="server" ControlToValidate="txtEmail" CssClass="field-error" Text="Required" Display="Dynamic" /></div>
-                <div class="field"><label>Message</label><asp:TextBox ID="txtMessage" runat="server" TextMode="MultiLine" Rows="4" />
+                <div class="field"><label>Email</label><asp:TextBox ID="txtEmail" runat="server" TextMode="Email" MaxLength="100" />
+                    <asp:RequiredFieldValidator runat="server" ControlToValidate="txtEmail" CssClass="field-error" Text="Required" Display="Dynamic" />
+                    <asp:RegularExpressionValidator runat="server" ControlToValidate="txtEmail" CssClass="field-error" Display="Dynamic"
+                        ValidationExpression="^[^@\s&lt;&gt;&quot;']+@[^@\s&lt;&gt;&quot;']+\.[^@\s&lt;&gt;&quot;']+$" Text="Please enter a valid email address" /></div>
+                <div class="field"><label>Message</label><asp:TextBox ID="txtMessage" runat="server" TextMode="MultiLine" Rows="4" MaxLength="750" placeholder="How can we help? (up to 750 characters)" />
                     <asp:RequiredFieldValidator runat="server" ControlToValidate="txtMessage" CssClass="field-error" Text="Required" Display="Dynamic" /></div>
                 <asp:Button ID="btnSend" runat="server" Text="Send message" CssClass="btn btn-primary btn-full" OnClick="btnSend_Click" />
             </div>

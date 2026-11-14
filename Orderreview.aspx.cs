@@ -37,7 +37,9 @@ namespace Cafe101Website
             }
         }
 
-        // Shows the service-rating form, the "thank you", or nothing - depending on the order.
+        static string StarText(int n) { return new string('\u2605', n) + new string('\u2606', 5 - n); }
+
+        // Shows the rating form (plus the delivery stars for delivery orders), the "thank you", or nothing.
         void BindService(int orderId)
         {
             pnlService.Visible = false;
@@ -46,12 +48,20 @@ namespace Cafe101Website
             {
                 case "ok":
                     pnlService.Visible = true;
-                    litDeliveryHint.Text = DatabaseHelper.GetOrderType(orderId) == "Delivery" ? ", delivery" : "";
+                    litDeliveryHint.Text = "";
+                    pnlDeliveryStars.Visible = DatabaseHelper.GetOrderType(orderId) == "Delivery";
                     break;
                 case "done":
                     pnlServiceDone.Visible = true;
-                    int r = DatabaseHelper.GetServiceRating(orderId) ?? 0;
-                    litServiceStars.Text = "<span class='stars-static'>" + new string('\u2605', r) + new string('\u2606', 5 - r) + "</span>";
+                    DataTable d = DatabaseHelper.GetServiceRatingDetails(orderId);
+                    string html = "";
+                    if (d.Rows.Count > 0)
+                    {
+                        html = "<span class='stars-static' title='Service'>Service " + StarText(Convert.ToInt32(d.Rows[0]["Rating"])) + "</span>";
+                        if (d.Rows[0]["DeliveryRating"] != DBNull.Value)
+                            html += " &nbsp;<span class='stars-static' title='Delivery'>Delivery " + StarText(Convert.ToInt32(d.Rows[0]["DeliveryRating"])) + "</span>";
+                    }
+                    litServiceStars.Text = html;
                     break;
             }
         }
@@ -59,17 +69,34 @@ namespace Cafe101Website
         protected void btnServiceRating_Click(object sender, EventArgs e)
         {
             if (!AccessControl.Require(this, "Customer")) return;
-            if (!int.TryParse(Request.QueryString["id"], out int orderId) || orderId <= 0) return;
+            int orderId;
+            if (!int.TryParse(Request.QueryString["id"], out orderId) || orderId <= 0) return;
             try
             {
-                if (!int.TryParse(Request.Form["svcRating"], out int rating) || rating < 1 || rating > 5)
+                int rating;
+                if (!int.TryParse(Request.Form["svcRating"], out rating) || rating < 1 || rating > 5)
                 {
-                    lblMessage.Text = "Please choose a star rating from 1 to 5.";
+                    lblMessage.Text = "Please choose a star rating from 1 to 5 for our service.";
                     lblMessage.Visible = true;
                     BindService(orderId);
                     return;
                 }
-                bool saved = DatabaseHelper.SubmitServiceRating(orderId, Convert.ToInt32(Session["UserId"]), rating, txtServiceComment.Text);
+
+                int? deliveryRating = null;
+                if (DatabaseHelper.GetOrderType(orderId) == "Delivery")
+                {
+                    int dr;
+                    if (!int.TryParse(Request.Form["dlvRating"], out dr) || dr < 1 || dr > 5)
+                    {
+                        lblMessage.Text = "Please also choose a star rating from 1 to 5 for the delivery.";
+                        lblMessage.Visible = true;
+                        BindService(orderId);
+                        return;
+                    }
+                    deliveryRating = dr;
+                }
+
+                bool saved = DatabaseHelper.SubmitServiceRating(orderId, Convert.ToInt32(Session["UserId"]), rating, txtServiceComment.Text, deliveryRating);
                 lblMessage.Visible = !saved;
                 if (!saved) lblMessage.Text = "We couldn't save that rating - this order may already be rated or isn't complete yet.";
                 BindService(orderId);
