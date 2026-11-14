@@ -5,6 +5,7 @@ namespace Cafe101Website {
         protected global::System.Web.UI.WebControls.Repeater rptItems;
         protected global::System.Web.UI.WebControls.Panel pnlNoItems;
         protected global::System.Web.UI.WebControls.Panel pnlService;
+        protected global::System.Web.UI.WebControls.Panel pnlDeliveryStars;
         protected global::System.Web.UI.WebControls.Literal litDeliveryHint;
         protected global::System.Web.UI.WebControls.TextBox txtServiceComment;
         protected global::System.Web.UI.WebControls.Button btnServiceRating;

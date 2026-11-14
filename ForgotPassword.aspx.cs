@@ -26,7 +26,8 @@ namespace Cafe101Website
                     string resetUrl = baseUrl.TrimEnd('/') + "/ResetPassword.aspx?token=" + token.Value;
 
                     string name = DatabaseHelper.GetNameForEmail(email) ?? "there";
-                    EmailService.SendPasswordResetEmail(email, name, resetUrl);
+                    // Background send: the page answers straight away. If it fails, see App_Data/error.log.
+                    EmailService.SendPasswordResetEmailInBackground(email, name, resetUrl);
                 }
                 // If the email isn't recognised, token is null and nothing is
                 // sent - but the page shows the exact same success message

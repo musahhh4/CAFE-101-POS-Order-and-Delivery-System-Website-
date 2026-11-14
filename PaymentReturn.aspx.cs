@@ -34,7 +34,8 @@ namespace Cafe101Website
                 // how a real production deployment should rely on payment
                 // confirmation - a live site should remove this fallback
                 // once its notify_url is genuinely publicly reachable.
-                DatabaseHelper.MarkOrderPaid(orderId);
+                if (DatabaseHelper.TryMarkOrderPaid(orderId))
+                    EmailService.SendOrderConfirmation(orderId);
                 lblMessage.Text = "Your payment was received. Your order is now being processed.";
             }
             catch (Exception ex)

@@ -22,29 +22,12 @@
     </section>
 
     <section class="section section-alt">
-        <h2 style="text-align:left;">Kitchen queue</h2>
-        <p class="lede" style="text-align:left;margin-bottom:16px;">Orders waiting to be prepared, oldest first</p>
-        <table style="max-width:900px;">
-            <tr><th>Order #</th><th>Customer</th><th>Type</th><th>Status</th><th>Notes</th><th>Waiting / due</th><th>Action</th></tr>
-            <asp:Repeater ID="rptKitchen" runat="server" OnItemCommand="rptKitchen_ItemCommand">
-                <ItemTemplate>
-                    <tr>
-                        <td><%# Eval("OrderID") %></td>
-                        <td><%# Eval("CustomerName") %></td>
-                        <td><%# Eval("OrderType") %></td>
-                        <td><span class='badge badge-<%# Eval("Status").ToString().ToLower() %>'><%# Eval("Status") %></span></td>
-                        <td><%# string.IsNullOrEmpty(Eval("SpecialInstructions").ToString()) ? "&mdash;" : Eval("SpecialInstructions") %></td>
-                        <td><%# Eval("WaitingText") %></td>
-                        <td>
-                            <asp:LinkButton runat="server" CssClass="btn btn-primary"
-                                CommandName="Advance" CommandArgument='<%# Eval("OrderID") + "|" + Eval("Status") %>'
-                                Text='<%# (string)Eval("Status") == "Pending" ? "Start preparing" : "Mark ready" %>' />
-                        </td>
-                    </tr>
-                </ItemTemplate>
-            </asp:Repeater>
-        </table>
-        <asp:Label ID="lblKitchenEmpty" runat="server" CssClass="empty-state" Text="No orders waiting &mdash; the queue is clear." Visible="false" />
+        <h2 style="text-align:left;">Orders are run from the FES</h2>
+        <p class="lede" style="text-align:left;margin-bottom:0;max-width:820px;">
+            Kitchen and counter staff prepare orders &mdash; including online orders &mdash; and mark them <strong>Ready</strong>
+            in the Caf&eacute;101 desktop app (FES). Customers are notified automatically as soon as their order is ready, and delivery
+            staff take it from there. This page is for monitoring: sales, stock, and how the team is performing.
+        </p>
     </section>
 
     <section class="section">
@@ -75,30 +58,6 @@
         </div>
     </section>
 
-    <section class="section section-alt">
-        <h2 style="text-align:left;">Collection queue</h2>
-        <p class="lede" style="text-align:left;margin-bottom:16px;">Orders ready for collection at the counter</p>
-        <table style="max-width:900px;">
-            <tr><th>Order #</th><th>Customer</th><th>Total</th><th>Due</th><th>Status</th><th>Action</th></tr>
-            <asp:Repeater ID="rptCollection" runat="server" OnItemCommand="rptCollection_ItemCommand">
-                <ItemTemplate>
-                    <tr>
-                        <td><%# Eval("OrderID") %></td>
-                        <td><%# Eval("CustomerName") %></td>
-                        <td>R<%# Eval("TotalAmount","{0:0.00}") %></td>
-                        <td><%# Eval("DueText") %></td>
-                        <td><span class='badge badge-<%# Eval("Status").ToString().ToLower() %>'><%# Eval("Status") %></span></td>
-                        <td>
-                            <asp:LinkButton runat="server" CssClass="btn btn-primary"
-                                CommandName="Advance" CommandArgument='<%# Eval("OrderID") + "|" + Eval("Status") %>'
-                                Text='<%# (string)Eval("Status") == "Ready" ? "Ready for collection" : "Mark collected" %>' />
-                        </td>
-                    </tr>
-                </ItemTemplate>
-            </asp:Repeater>
-        </table>
-        <asp:Label ID="lblCollectionEmpty" runat="server" CssClass="empty-state" Text="No collections pending right now." Visible="false" />
-    </section>
 
     <section class="section">
         <p class="empty-state" style="font-size:13px;">
