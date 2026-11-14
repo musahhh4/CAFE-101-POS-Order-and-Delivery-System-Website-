@@ -57,6 +57,7 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="Account\CustomerManagement.aspx" />
+    <Content Include="Account\DeliveryProfile.aspx" />
     <Content Include="Account\Mailbox.aspx" />
     <Content Include="Account\ManagerDashboard.aspx" />
     <Content Include="Account\ManagerProfile.aspx" />
@@ -182,6 +183,13 @@
     </Compile>
     <Compile Include="Account\CustomerManagement.aspx.designer.cs">
       <DependentUpon>CustomerManagement.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Account\DeliveryProfile.aspx.cs">
+      <DependentUpon>DeliveryProfile.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Account\DeliveryProfile.aspx.designer.cs">
+      <DependentUpon>DeliveryProfile.aspx</DependentUpon>
     </Compile>
     <Compile Include="Account\Mailbox.aspx.cs">
       <DependentUpon>Mailbox.aspx</DependentUpon>

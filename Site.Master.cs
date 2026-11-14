@@ -67,7 +67,7 @@ namespace Cafe101Website
                         // (the dashboard itself is reached from the nav / "Home").
                         lnkDashboard.NavigateUrl = "~/Account/ManagerProfile.aspx"; break;
                     case "DeliveryStaff":
-                        lnkDashboard.NavigateUrl = "~/Account/DeliveryDashboard.aspx"; break;
+                        lnkDashboard.NavigateUrl = "~/Account/DeliveryProfile.aspx"; break;
                     case "Customer":
                         lnkDashboard.NavigateUrl = "~/Account/CustomerDashboard.aspx"; break;
                     default: // Cashier, HeadChef - website has nothing for them
@@ -132,8 +132,8 @@ namespace Cafe101Website
         //  - Guest / Customer: full public site (Home, Menu, About, Contact, FAQ)
         //  - Manager / Owner: business tools (adds Employees, Reports; drops
         //    FAQ, which is a customer-support page, not a staff one)
-        //  - Delivery Staff: only what they need (Home, Contact, Delivery queue)
-        //  - Cashier / HeadChef: same minimal set, plus a link to the FES
+        //  - Delivery Staff: ONLY the Delivery queue (Home and Contact are removed)
+        //  - Cashier / HeadChef: Home, Contact, plus a link to the FES
         //    notice page, since their real work happens in the desktop app
         void ApplyRoleBasedNav(string role)
         {
@@ -160,6 +160,7 @@ namespace Cafe101Website
                     liReports.Visible = false;
                     liDeliveryQueue.Visible = true;
                     liStaffPortal.Visible = false;
+                    HideHomeAndContactLinks();
                     break;
 
                 case "Cashier":
@@ -185,6 +186,31 @@ namespace Cafe101Website
                     liStaffPortal.Visible = false;
                     break;
             }
+        }
+
+        // Removes the "Home" and "Contact" items from the top nav for delivery staff.
+        // Done with a small script so the Site.Master markup does not need to change:
+        // it finds the header/nav links whose text is exactly "Home" or "Contact"
+        // and removes them (together with their <li> if they have one).
+        void HideHomeAndContactLinks()
+        {
+            const string script = @"
+(function () {
+    function run() {
+        var links = document.querySelectorAll('header a, nav a');
+        for (var i = 0; i < links.length; i++) {
+            var t = (links[i].textContent || '').trim().toLowerCase();
+            if (t === 'home' || t === 'contact') {
+                var li = links[i].closest('li');
+                var target = li || links[i];
+                target.parentNode.removeChild(target);
+            }
+        }
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+    else run();
+})();";
+            Page.ClientScript.RegisterStartupScript(GetType(), "hideHomeContact", script, true);
         }
 
         // "Lungisani Mnyandu" -> "LM". Falls back to the first letter alone
