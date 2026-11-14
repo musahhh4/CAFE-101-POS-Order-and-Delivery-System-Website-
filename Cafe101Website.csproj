@@ -59,6 +59,7 @@
     <Content Include="Account\CustomerManagement.aspx" />
     <Content Include="Account\Mailbox.aspx" />
     <Content Include="Account\ManagerDashboard.aspx" />
+    <Content Include="Account\ManagerProfile.aspx" />
     <Content Include="Account\OrderConfirmation.aspx" />
     <Content Include="Cart.aspx" />
     <Content Include="Checkout.aspx" />
@@ -195,6 +196,13 @@
     </Compile>
     <Compile Include="Account\ManagerDashboard.aspx.designer.cs">
       <DependentUpon>ManagerDashboard.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Account\ManagerProfile.aspx.cs">
+      <DependentUpon>ManagerProfile.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Account\ManagerProfile.aspx.designer.cs">
+      <DependentUpon>ManagerProfile.aspx</DependentUpon>
     </Compile>
     <Compile Include="Cart.aspx.cs">
       <DependentUpon>Cart.aspx</DependentUpon>

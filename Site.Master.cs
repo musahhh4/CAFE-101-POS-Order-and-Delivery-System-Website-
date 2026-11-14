@@ -63,7 +63,9 @@ namespace Cafe101Website
                 {
                     case "Manager":
                     case "Owner":
-                        lnkDashboard.NavigateUrl = "~/Account/ManagerDashboard.aspx"; break;
+                        // "My account" opens the editable Manager profile page
+                        // (the dashboard itself is reached from the nav / "Home").
+                        lnkDashboard.NavigateUrl = "~/Account/ManagerProfile.aspx"; break;
                     case "DeliveryStaff":
                         lnkDashboard.NavigateUrl = "~/Account/DeliveryDashboard.aspx"; break;
                     case "Customer":
