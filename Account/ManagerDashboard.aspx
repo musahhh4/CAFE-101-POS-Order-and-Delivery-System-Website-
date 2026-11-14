@@ -6,8 +6,8 @@
             <h2 style="margin:0;">Today's business status</h2>
             <div style="display:flex;gap:10px;flex-wrap:wrap;">
                 <a class="btn btn-outline" href="Reports.aspx" title="Sales trends, peak hours, and feedback">Reports</a>
-                <a class="btn btn-outline" href="CustomerManagement.aspx" title="Add, edit, or deactivate customers">Customers</a>
-                <a class="btn btn-outline" href="EmployeeManagement.aspx" title="Add, edit, or deactivate staff">Employees</a>
+                <a class="btn btn-outline" href="CustomerManagement.aspx" title="Deactivate or reactivate customers">Customers</a>
+                <a class="btn btn-outline" href="EmployeeManagement.aspx" title="Deactivate or reactivate staff">Employees</a>
                 <a class="btn btn-primary" href="MenuManagement.aspx" title="Add, edit, or remove menu items">Manage menu items</a>
             </div>
         </div>
@@ -21,6 +21,7 @@
         </div>
     </section>
 
+<<<<<<< HEAD
     <section class="section section-alt">
         <h2 style="text-align:left;">Orders are run from the FES</h2>
         <p class="lede" style="text-align:left;margin-bottom:0;max-width:820px;">
@@ -30,6 +31,8 @@
         </p>
     </section>
 
+=======
+>>>>>>> origin/master
     <section class="section">
         <div class="grid grid-2">
             <div>
@@ -58,7 +61,10 @@
         </div>
     </section>
 
+<<<<<<< HEAD
 
+=======
+>>>>>>> origin/master
     <section class="section">
         <p class="empty-state" style="font-size:13px;">
             This dashboard shows today's live operations. For sales trends, peak hours, online vs
