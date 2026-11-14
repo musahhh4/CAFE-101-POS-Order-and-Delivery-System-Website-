@@ -43,6 +43,9 @@ namespace Cafe101Website
                 Response.Redirect("~/Cart.aspx");
                 return;
             }
+            // Delivery fee line is only shown for Delivery - on every request, including postbacks
+            divFee.Visible = ddlFulfilment.SelectedValue == "Delivery";
+
             // Earliest / latest date the browser's date picker allows
             DateTime today = DatabaseHelper.SouthAfricaNow().Date;
             txtScheduleDate.Attributes["min"] = today.ToString("yyyy-MM-dd", Inv);
@@ -102,7 +105,8 @@ namespace Cafe101Website
             decimal items = total - birthdayDiscount;
             decimal fee = CurrentDeliveryFee;
             lblItemsTotal.Text = items.ToString("0.00");
-            lblFee.Text = fee > 0 ? "R" + fee.ToString("0.00") : "R0.00 (collection)";
+            lblFee.Text = "R" + fee.ToString("0.00");
+            divFee.Visible = ddlFulfilment.SelectedValue == "Delivery";   // "Delivery fee" line only for Delivery
             lblTotal.Text = (items + fee).ToString("0.00");
 
         }

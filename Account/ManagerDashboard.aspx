@@ -6,8 +6,8 @@
             <h2 style="margin:0;">Today's business status</h2>
             <div style="display:flex;gap:10px;flex-wrap:wrap;">
                 <a class="btn btn-outline" href="Reports.aspx" title="Sales trends, peak hours, and feedback">Reports</a>
-                <a class="btn btn-outline" href="CustomerManagement.aspx" title="Add, edit, or deactivate customers">Customers</a>
-                <a class="btn btn-outline" href="EmployeeManagement.aspx" title="Add, edit, or deactivate staff">Employees</a>
+                <a class="btn btn-outline" href="CustomerManagement.aspx" title="Deactivate or reactivate customers">Customers</a>
+                <a class="btn btn-outline" href="EmployeeManagement.aspx" title="Deactivate or reactivate staff">Employees</a>
                 <a class="btn btn-primary" href="MenuManagement.aspx" title="Add, edit, or remove menu items">Manage menu items</a>
             </div>
         </div>
@@ -19,32 +19,6 @@
             <div class="card reveal"><h3>Active orders</h3><div class="price" style="font-size:22px;"><asp:Label ID="lblActive" runat="server" /></div></div>
             <div class="card reveal"><h3>Low-stock items</h3><div class="price" style="font-size:22px;"><asp:Label ID="lblLowStockCount" runat="server" /></div></div>
         </div>
-    </section>
-
-    <section class="section section-alt">
-        <h2 style="text-align:left;">Kitchen queue</h2>
-        <p class="lede" style="text-align:left;margin-bottom:16px;">Orders waiting to be prepared, oldest first</p>
-        <table style="max-width:900px;">
-            <tr><th>Order #</th><th>Customer</th><th>Type</th><th>Status</th><th>Notes</th><th>Waiting / due</th><th>Action</th></tr>
-            <asp:Repeater ID="rptKitchen" runat="server" OnItemCommand="rptKitchen_ItemCommand">
-                <ItemTemplate>
-                    <tr>
-                        <td><%# Eval("OrderID") %></td>
-                        <td><%# Eval("CustomerName") %></td>
-                        <td><%# Eval("OrderType") %></td>
-                        <td><span class='badge badge-<%# Eval("Status").ToString().ToLower() %>'><%# Eval("Status") %></span></td>
-                        <td><%# string.IsNullOrEmpty(Eval("SpecialInstructions").ToString()) ? "&mdash;" : Eval("SpecialInstructions") %></td>
-                        <td><%# Eval("WaitingText") %></td>
-                        <td>
-                            <asp:LinkButton runat="server" CssClass="btn btn-primary"
-                                CommandName="Advance" CommandArgument='<%# Eval("OrderID") + "|" + Eval("Status") %>'
-                                Text='<%# (string)Eval("Status") == "Pending" ? "Start preparing" : "Mark ready" %>' />
-                        </td>
-                    </tr>
-                </ItemTemplate>
-            </asp:Repeater>
-        </table>
-        <asp:Label ID="lblKitchenEmpty" runat="server" CssClass="empty-state" Text="No orders waiting &mdash; the queue is clear." Visible="false" />
     </section>
 
     <section class="section">
@@ -73,31 +47,6 @@
                 <asp:Label ID="lblNoLowStock" runat="server" CssClass="empty-state" Text="No low-stock alerts." Visible="false" />
             </div>
         </div>
-    </section>
-
-    <section class="section section-alt">
-        <h2 style="text-align:left;">Collection queue</h2>
-        <p class="lede" style="text-align:left;margin-bottom:16px;">Orders ready for collection at the counter</p>
-        <table style="max-width:900px;">
-            <tr><th>Order #</th><th>Customer</th><th>Total</th><th>Due</th><th>Status</th><th>Action</th></tr>
-            <asp:Repeater ID="rptCollection" runat="server" OnItemCommand="rptCollection_ItemCommand">
-                <ItemTemplate>
-                    <tr>
-                        <td><%# Eval("OrderID") %></td>
-                        <td><%# Eval("CustomerName") %></td>
-                        <td>R<%# Eval("TotalAmount","{0:0.00}") %></td>
-                        <td><%# Eval("DueText") %></td>
-                        <td><span class='badge badge-<%# Eval("Status").ToString().ToLower() %>'><%# Eval("Status") %></span></td>
-                        <td>
-                            <asp:LinkButton runat="server" CssClass="btn btn-primary"
-                                CommandName="Advance" CommandArgument='<%# Eval("OrderID") + "|" + Eval("Status") %>'
-                                Text='<%# (string)Eval("Status") == "Ready" ? "Ready for collection" : "Mark collected" %>' />
-                        </td>
-                    </tr>
-                </ItemTemplate>
-            </asp:Repeater>
-        </table>
-        <asp:Label ID="lblCollectionEmpty" runat="server" CssClass="empty-state" Text="No collections pending right now." Visible="false" />
     </section>
 
     <section class="section">

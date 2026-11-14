@@ -51,24 +51,6 @@ namespace Cafe101Website.Account
         protected global::System.Web.UI.WebControls.Label lblLowStockCount;
 
         /// <summary>
-        /// rptKitchen control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Repeater rptKitchen;
-
-        /// <summary>
-        /// lblKitchenEmpty control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Label lblKitchenEmpty;
-
-        /// <summary>
         /// rptTopSellers control.
         /// </summary>
         /// <remarks>
@@ -103,23 +85,5 @@ namespace Cafe101Website.Account
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblNoLowStock;
-
-        /// <summary>
-        /// rptCollection control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Repeater rptCollection;
-
-        /// <summary>
-        /// lblCollectionEmpty control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Label lblCollectionEmpty;
     }
 }

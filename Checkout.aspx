@@ -82,7 +82,7 @@
             </table>
             <div style="text-align:right;margin-bottom:16px;">
                <div>Items: R<asp:Label ID="lblItemsTotal" runat="server" /></div>
-               <div>Delivery fee: <asp:Label ID="lblFee" runat="server" /></div>
+               <div id="divFee" runat="server">Delivery fee: <asp:Label ID="lblFee" runat="server" /></div>
                <strong>Total: R<asp:Label ID="lblTotal" runat="server" /></strong><br/>
                <span style="font-size:13px;font-weight:600;color:var(--success);"><%= SavingsText %></span><br/>
                <small>All prices include VAT</small>
