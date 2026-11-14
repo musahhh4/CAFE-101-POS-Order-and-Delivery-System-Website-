@@ -1,4 +1,4 @@
-<%@ Page Title="" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="ManagerDashboard.aspx.cs" Inherits="Cafe101Website.Account.ManagerDashboard" %>
+﻿<%@ Page Title="" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="ManagerDashboard.aspx.cs" Inherits="Cafe101Website.Account.ManagerDashboard" %>
 <asp:Content ContentPlaceHolderID="TitleContent" runat="server">Manager dashboard</asp:Content>
 <asp:Content ContentPlaceHolderID="MainContent" runat="server">
     <section class="section" style="padding-bottom:0;">
@@ -21,7 +21,6 @@
         </div>
     </section>
 
-<<<<<<< HEAD
     <section class="section section-alt">
         <h2 style="text-align:left;">Orders are run from the FES</h2>
         <p class="lede" style="text-align:left;margin-bottom:0;max-width:820px;">
@@ -31,8 +30,6 @@
         </p>
     </section>
 
-=======
->>>>>>> origin/master
     <section class="section">
         <div class="grid grid-2">
             <div>
@@ -61,10 +58,7 @@
         </div>
     </section>
 
-<<<<<<< HEAD
 
-=======
->>>>>>> origin/master
     <section class="section">
         <p class="empty-state" style="font-size:13px;">
             This dashboard shows today's live operations. For sales trends, peak hours, online vs
