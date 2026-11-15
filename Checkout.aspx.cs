@@ -14,6 +14,7 @@ namespace Cafe101Website
         const decimal DeliveryFee = 35.00m;   // added only when the customer chooses Delivery
         const int ScheduleLeadMinutes = 45;   // earliest a scheduled order can be, from now
         const int ScheduleMaxDaysAhead = 7;
+        const string PaymentMethod = "Online Payment";   // online (PayFast) is the only payment method
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
         decimal CurrentDeliveryFee => ddlFulfilment.SelectedValue == "Delivery" ? DeliveryFee : 0m;
@@ -159,6 +160,15 @@ namespace Cafe101Website
         {
             if (!Page.IsValid) return;
 
+            // Card must have passed the on-page check (number / expiry / security code)
+            if (hfCardVerified.Value != "1")
+            {
+                lblError.Visible = true;
+                lblError.Text = "Please add a valid card (number, expiry date and security code) before placing your order.";
+                BindSummary();
+                return;
+            }
+
             if (ddlFulfilment.SelectedValue == "Delivery" && string.IsNullOrWhiteSpace(txtAddress.Text))
             {
                 lblError.Visible = true;
@@ -247,7 +257,7 @@ namespace Cafe101Website
                 int orderId = DatabaseHelper.CreateOnlineOrder(
                     txtName.Text.Trim(), customerId, ddlFulfilment.SelectedValue,
                     ddlFulfilment.SelectedValue == "Delivery" ? txtAddress.Text.Trim() : null,
-                    ddlPayment.SelectedValue, subtotal, vat, total, discountAmount,
+                    PaymentMethod, subtotal, vat, total, discountAmount,
                     string.IsNullOrWhiteSpace(txtSpecial.Text) ? null : txtSpecial.Text.Trim(),
                     scheduledFor);
 
@@ -271,7 +281,7 @@ namespace Cafe101Website
                         "Contact: " + txtPhone.Text.Trim() + "\n" +
                         (isDelivery ? "Deliver to: " + txtAddress.Text.Trim() + "\n" : "Collection at the counter\n") +
                         "When: " + scheduledFor.Value.ToString("dddd d MMMM yyyy, HH:mm", Inv) + "\n" +
-                        "Payment: " + ddlPayment.SelectedValue + "\n" +
+                        "Payment: " + PaymentMethod + "\n" +
                         "Total: R" + total.ToString("0.00") + "\n" +
                         "Notes: " + (string.IsNullOrWhiteSpace(txtSpecial.Text) ? "(none)" : txtSpecial.Text.Trim()),
                         "~/Account/ManagerDashboard.aspx");
@@ -281,10 +291,10 @@ namespace Cafe101Website
 
                 // Order confirmation email (runs in the background, never fails checkout). Online payments are
                 // emailed once PayFast confirms the payment, so an abandoned payment never gets a "confirmed" email.
-                if (ddlPayment.SelectedValue != "Online Payment")
+                if (PaymentMethod != "Online Payment")
                     EmailService.SendOrderConfirmation(orderId);
 
-                if (ddlPayment.SelectedValue == "Online Payment")
+                if (PaymentMethod == "Online Payment")
                     Response.Redirect("~/PayFastRedirect.aspx?orderId=" + orderId);
                 else
                     Response.Redirect("~/OrderConfirmation.aspx?id=" + orderId);
