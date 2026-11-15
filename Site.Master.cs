@@ -141,7 +141,7 @@ namespace Cafe101Website
             {
                 case "Manager":
                 case "Owner":
-                    liMenu.Visible = true;
+                    liMenu.Visible = false;   // managers don't order food, so no Menu tab
                     liAbout.Visible = true;
                     liFAQ.Visible = false;
                     liEmployees.Visible = true;
@@ -149,6 +149,7 @@ namespace Cafe101Website
                     liCustomers.Visible = true;
                     liDeliveryQueue.Visible = false;
                     liStaffPortal.Visible = false;
+                    HideOrderingButtons();
                     break;
 
                 case "DeliveryStaff":
@@ -211,6 +212,32 @@ namespace Cafe101Website
     else run();
 })();";
             Page.ClientScript.RegisterStartupScript(GetType(), "hideHomeContact", script, true);
+        }
+
+        // Removes the ordering buttons ("Order now", "View menu", "Order for later") from
+        // the page for Managers/Owners, who don't order food. Done with a small script so
+        // Default.aspx and Site.Master markup do not need to change.
+        void HideOrderingButtons()
+        {
+            const string script = @"
+(function () {
+    var unwanted = ['order now', 'view menu', 'order for later'];
+    function run() {
+        var els = document.querySelectorAll('a, button, input[type=button], input[type=submit]');
+        for (var i = 0; i < els.length; i++) {
+            var t = (els[i].textContent || els[i].value || '').replace(/\s+/g, ' ').trim().toLowerCase();
+            for (var j = 0; j < unwanted.length; j++) {
+                if (t.indexOf(unwanted[j]) !== -1 && t.length < 30) {
+                    els[i].style.display = 'none';
+                    break;
+                }
+            }
+        }
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+    else run();
+})();";
+            Page.ClientScript.RegisterStartupScript(GetType(), "hideOrderButtons", script, true);
         }
 
         // "Lungisani Mnyandu" -> "LM". Falls back to the first letter alone
