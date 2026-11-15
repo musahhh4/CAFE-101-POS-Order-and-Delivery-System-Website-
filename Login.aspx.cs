@@ -31,6 +31,15 @@ namespace Cafe101Website
                     return;
                 }
 
+                // Correct email + password, but the account has been deactivated
+                // by the manager/admin: say so clearly instead of the generic error.
+                if (auth.IsDeactivated)
+                {
+                    lblLoginError.Visible = true;
+                    lblLoginError.Text = "Your account has been deactivated. Please contact the administrator or the manager.";
+                    return;
+                }
+
                 // If this browser session already had a DIFFERENT account
                 // signed in (most commonly: someone used a shared/campus
                 // computer and didn't click Logout), that account's cart is

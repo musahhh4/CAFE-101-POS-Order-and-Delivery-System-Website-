@@ -97,6 +97,7 @@ namespace Cafe101Website.Code
             public string Email;
             public string Role;       // Cashier / HeadChef / Manager / Owner / DeliveryStaff / Customer
             public bool IsStaff;
+            public bool IsDeactivated;   // password was correct but the account is switched off
         }
 
         public static AuthResult Login(string email, string password)
@@ -106,19 +107,22 @@ namespace Cafe101Website.Code
             // Everyone (staff AND customers) lives in the Users table.
             // Customers have Role = 'Customer'.
             var user = GetDataTable(
-                "SELECT UserID, FirstName+' '+LastName AS FullName, Role, Email " +
-                "FROM Users WHERE Email=@e AND PasswordHash=@p AND IsActive=1",
+                "SELECT UserID, FirstName+' '+LastName AS FullName, Role, Email, IsActive " +
+                "FROM Users WHERE Email=@e AND PasswordHash=@p",
                 new SqlParameter("@e", email), new SqlParameter("@p", hash));
             if (user.Rows.Count > 0)
             {
                 string role = user.Rows[0]["Role"].ToString();
+                bool isActive = user.Rows[0]["IsActive"] != DBNull.Value
+                                && Convert.ToBoolean(user.Rows[0]["IsActive"]);
                 return new AuthResult
                 {
                     Id = (int)user.Rows[0]["UserID"],
                     FullName = user.Rows[0]["FullName"].ToString(),
                     Email = user.Rows[0]["Email"].ToString(),
                     Role = role,
-                    IsStaff = role != "Customer"
+                    IsStaff = role != "Customer",
+                    IsDeactivated = !isActive
                 };
             }
 
