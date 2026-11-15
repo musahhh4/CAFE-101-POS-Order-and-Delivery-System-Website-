@@ -51,15 +51,39 @@ namespace Cafe101Website.Account
         protected global::System.Web.UI.WebControls.Label lblName;
 
         /// <summary>
-        /// lblCancelMsg control.
+        /// pnlRate control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Panel pnlRate;
+
+        /// <summary>
+        /// lblRateOrder control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblRateOrder;
+
+        /// <summary>
+        /// lnkRate control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.HyperLink lnkRate;
+
+        /// <summary>
+        /// lblCancelMsg control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblCancelMsg;
 
         /// <summary>

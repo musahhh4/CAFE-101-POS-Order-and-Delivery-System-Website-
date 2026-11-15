@@ -6,6 +6,8 @@ namespace Cafe101Website.Account
 {
     public partial class CustomerDashboard : System.Web.UI.Page
     {
+        // "Welcome," for a brand-new customer (no orders yet), "Welcome back," once they have ordered before
+        protected string WelcomePrefix = "Welcome,";
         protected void Page_Load(object sender, EventArgs e)
         {
             if (!AccessControl.Require(this, "Customer")) return;
@@ -84,6 +86,7 @@ namespace Cafe101Website.Account
                 rptOrders.DataSource = dt;
                 rptOrders.DataBind();
                 lblEmpty.Visible = dt.Rows.Count == 0;
+                WelcomePrefix = dt.Rows.Count == 0 ? "Welcome," : "Welcome back,";
 
                 // Prompt for the newest completed order that still needs a service rating or item reviews.
                 pnlRate.Visible = false;

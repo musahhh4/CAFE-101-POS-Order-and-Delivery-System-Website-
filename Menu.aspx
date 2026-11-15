@@ -48,8 +48,10 @@
                     <p class="desc"><%# Eval("Description") %></p>
                     <div class="price-rating-row"><div class="price"><%# PriceHtml(Eval("Price")) %></div><a class="item-rating" href='<%# "ItemDetails.aspx?id=" + Eval("ItemID") %>' aria-label="View item rating and reviews"><span class="stars"><%# RatingStars(Eval("AvgRating")) %></span> <span><%# Convert.ToDecimal(Eval("AvgRating")).ToString("0.0") %></span> <small>(<%# Eval("ReviewCount") %>)</small></a></div>
                     <a class="item-details-cta" href='<%# "ItemDetails.aspx?id=" + Eval("ItemID") %>'>Details &amp; reviews</a>
-                    <%# (bool)Eval("IsAvailable") && (int)Eval("StockQty") > 0 ? "" : "<div class='badge badge-cancelled' style='margin-top:8px;'>Currently unavailable</div>" %>
-                    <%# (bool)Eval("LowStock") && (bool)Eval("IsAvailable") ? "<div class='badge badge-lowstock' style='margin-top:8px;'>Only a few left</div>" : "" %>
+                    <%# (bool)Eval("IsAvailable") && (int)Eval("StockQty") > 0
+                        ? "<div class='badge badge-available stock-status' style='margin-top:8px;'>Available</div>"
+                        : "<div class='badge badge-cancelled stock-status' style='margin-top:8px;'>Currently unavailable</div>" %>
+                    <%# (bool)Eval("LowStock") && (bool)Eval("IsAvailable") && (int)Eval("StockQty") > 0 ? "<div class='badge badge-lowstock' style='margin-top:8px;'>Only a few left</div>" : "" %>
                     <%-- Add / update / remove happens in the page via CartApi.ashx - no reload. --%>
                     <div class="cart-ctl" data-id='<%# Eval("ItemID") %>' data-qty='<%# CartQty(Convert.ToInt32(Eval("ItemID"))) %>'
                          data-stock='<%# Eval("StockQty") %>' data-avail='<%# (bool)Eval("IsAvailable") && (int)Eval("StockQty") > 0 ? "1" : "0" %>'
@@ -152,7 +154,15 @@
                             box.dataset.name);
                         if (res.message && res.message.indexOf('Only') === 0) showToast('\u26A0\uFE0F', 'Stock limit', res.message);
                     } else {
-                        if (res.itemId && res.qty === 0) { box.dataset.qty = 0; box.dataset.avail = '0'; }
+                        if (res.itemId && res.qty === 0) {
+                            box.dataset.qty = 0; box.dataset.avail = '0';
+                            // Item just sold out: flip the card's status badge too
+                            var card = box.closest('.menu-item');
+                            var st = card && card.querySelector('.stock-status');
+                            if (st) { st.className = 'badge badge-cancelled stock-status'; st.textContent = 'Currently unavailable'; }
+                            var low = card && card.querySelector('.badge-lowstock');
+                            if (low) low.style.display = 'none';
+                        }
                         showToast('\u26A0\uFE0F', 'Cart', res.message || 'Could not update your cart.');
                     }
                     render(box);

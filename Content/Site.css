@@ -1043,6 +1043,11 @@ th {
     color: var(--danger);
 }
 
+.badge-available {
+    background: #E6F3EA;
+    color: var(--success);
+}
+
 /* -- Footer ------------------------------------------------- */
 .site-footer {
     background: var(--dark-bg);

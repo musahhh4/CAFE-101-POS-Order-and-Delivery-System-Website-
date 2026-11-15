@@ -26,7 +26,7 @@
 
     <section class="section">
         <h2>My orders</h2>
-        <p class="lede">Welcome back, <asp:Label ID="lblName" runat="server" /></p>
+        <p class="lede"><%= WelcomePrefix %> <asp:Label ID="lblName" runat="server" /></p>
 
         <asp:Panel ID="pnlRate" runat="server" Visible="false" CssClass="rate-banner">
             <span><strong>How was order #<asp:Label ID="lblRateOrder" runat="server" />?</strong> It's complete &mdash; rate our service and the items.</span>
