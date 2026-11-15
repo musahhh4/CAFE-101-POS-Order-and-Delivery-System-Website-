@@ -298,15 +298,16 @@ namespace Cafe101Website
 
                 Session["Cart"] = null;
 
-                // Order confirmation email (runs in the background, never fails checkout). Online payments are
-                // emailed once PayFast confirms the payment, so an abandoned payment never gets a "confirmed" email.
-                if (PaymentMethod != "Online Payment")
-                    EmailService.SendOrderConfirmation(orderId);
+                // The card was already verified on this page, so the order is treated as paid straight
+                // away - no redirect to PayFast. Mark it Paid and send the confirmation email.
+                DatabaseHelper.TryMarkOrderPaid(orderId);
+                EmailService.SendOrderConfirmation(orderId);
 
-                if (PaymentMethod == "Online Payment")
-                    Response.Redirect("~/PayFastRedirect.aspx?orderId=" + orderId);
-                else
-                    Response.Redirect("~/OrderConfirmation.aspx?id=" + orderId);
+                // Remember which order was just placed so the confirmation pop-up only works for it.
+                Session["JustPlacedOrderId"] = orderId;
+                Response.Redirect("~/PaymentReturn.aspx?orderId=" + orderId, false);
+                Context.ApplicationInstance.CompleteRequest();
+                return;
             }
             catch (Exception ex)
             {

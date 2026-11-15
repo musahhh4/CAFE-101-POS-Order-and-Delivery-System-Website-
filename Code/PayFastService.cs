@@ -85,7 +85,25 @@ namespace Cafe101Website.Code
         // style), which HttpUtility.UrlEncode already does, and uppercase hex
         // escapes, which .NET's UrlEncode already produces - kept as a
         // named wrapper so the signature logic reads clearly at the call site.
-        static string UrlEncodePayFast(string value) => HttpUtility.UrlEncode(value);
+        // IMPORTANT: .NET's HttpUtility.UrlEncode emits LOWER-case hex (%3a, %2f) but PayFast
+        // builds its own signature with UPPER-case hex (%3A, %2F). That mismatch is what caused
+        // "Generated signature does not match submitted signature". Encode manually instead.
+        public static string UrlEncodePayFast(string value)
+        {
+            if (value == null) return "";
+            var sb = new StringBuilder();
+            foreach (byte b in Encoding.UTF8.GetBytes(value.Trim()))
+            {
+                char c = (char)b;
+                if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.')
+                    sb.Append(c);
+                else if (c == ' ')
+                    sb.Append('+');
+                else
+                    sb.Append('%').Append(b.ToString("X2"));
+            }
+            return sb.ToString();
+        }
 
         // Re-validates an incoming ITN post the same way: rebuild the
         // signature from the posted fields (excluding "signature") and

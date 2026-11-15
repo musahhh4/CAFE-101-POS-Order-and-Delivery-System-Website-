@@ -3,7 +3,7 @@
 <asp:Content ContentPlaceHolderID="MainContent" runat="server">
     <section class="section" style="text-align:center;">
         <h2>Payment cancelled</h2>
-        <p class="lede">No worries - your order is still saved. You can try paying again, or choose cash/card on collection instead.</p>
+        <p class="lede">No worries - your order is still saved. You can find it under your orders and try paying again.</p>
         <a class="btn btn-primary" href="Account/CustomerDashboard.aspx">Go to my orders</a>
         <a class="btn btn-outline" href="Menu.aspx">Back to menu</a>
     </section>

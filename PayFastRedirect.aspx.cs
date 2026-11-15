@@ -56,6 +56,8 @@ namespace Cafe101Website
                 bool first = true;
                 foreach (string key in fields.Keys)
                 {
+                    // Blank fields are not part of the signature, so don't post them either.
+                    if (string.IsNullOrEmpty(fields[key])) continue;
                     if (!first) sb.Append(",\n");
                     sb.Append(JsKey(key)).Append(": ").Append(JsString(fields[key]));
                     first = false;
