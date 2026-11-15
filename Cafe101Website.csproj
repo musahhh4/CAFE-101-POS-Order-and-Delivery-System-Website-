@@ -57,6 +57,7 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="Account\CustomerManagement.aspx" />
+    <Content Include="Account\DeliveryCodes.aspx" />
     <Content Include="Account\DeliveryProfile.aspx" />
     <Content Include="Account\Mailbox.aspx" />
     <Content Include="Account\ManagerDashboard.aspx" />
@@ -184,6 +185,13 @@
     <Compile Include="Account\CustomerManagement.aspx.designer.cs">
       <DependentUpon>CustomerManagement.aspx</DependentUpon>
     </Compile>
+    <Compile Include="Account\DeliveryCodes.aspx.cs">
+      <DependentUpon>DeliveryCodes.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Account\DeliveryCodes.aspx.designer.cs">
+      <DependentUpon>DeliveryCodes.aspx</DependentUpon>
+    </Compile>
     <Compile Include="Account\DeliveryProfile.aspx.cs">
       <DependentUpon>DeliveryProfile.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -228,6 +236,7 @@
     </Compile>
     <Compile Include="Code\DatabaseHelper.cs" />
     <Compile Include="Code\CartApi.cs" />
+    <Compile Include="Code\DeliveryOtp.cs" />
     <Compile Include="Code\OrderNotifier.cs" />
     <Compile Include="EmailTest.aspx.cs">
       <DependentUpon>EmailTest.aspx</DependentUpon>
@@ -432,6 +441,9 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="Content\Images\menu\menu-images\menu\README.md" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="secrets.config" />
   </ItemGroup>
   <PropertyGroup>
     <VisualStudioVersion Condition="'$(VisualStudioVersion)' == ''">10.0</VisualStudioVersion>

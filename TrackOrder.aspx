@@ -23,6 +23,16 @@
                     </ItemTemplate>
                 </asp:Repeater>
             </div>
+
+            <asp:Panel ID="pnlOtp" runat="server" Visible="false"
+                style="max-width:420px;margin:20px auto;padding:18px;border:1px solid var(--border);border-radius:14px;">
+                <p style="margin:0 0 6px;font-weight:600;">Your delivery code</p>
+                <div style="font-size:36px;letter-spacing:8px;font-weight:800;"><asp:Label ID="lblOtp" runat="server" /></div>
+                <p style="font-size:13px;color:var(--sub);margin:8px 0 0;">
+                    Give this code to the driver <strong>only when your order arrives</strong>.
+                </p>
+            </asp:Panel>
+
             <p style="color:var(--sub);">Placed <asp:Label ID="lblTime" runat="server" /> &middot; Total R<asp:Label ID="lblTotal" runat="server" /></p>
         </asp:Panel>
     </section>

@@ -10,6 +10,25 @@ namespace Cafe101Website.Account
             if (!AccessControl.Require(this, "Manager", "Owner")) return;
             // Monitoring only - orders themselves are run from the FES.
             LoadDashboard();
+            LoadLockedDeliveries();
+        }
+
+        // Locked delivery orders (wrong delivery code entered too many times) - own try/catch so
+        // a problem here can never break the rest of the dashboard.
+        void LoadLockedDeliveries()
+        {
+            try
+            {
+                int locked = DeliveryOtp.GetLockedCount();
+                if (locked > 0)
+                {
+                    lblLockedBadge.Text = locked.ToString();
+                    lblLockedBadge.Visible = true;
+                    lblLockedCount.Text = locked.ToString();
+                    pnlLocked.Visible = true;
+                }
+            }
+            catch (Exception ex) { Cafe101Website.Code.Logger.LogError("Account.ManagerDashboard.LoadLockedDeliveries", ex); }
         }
 
         void LoadDashboard()

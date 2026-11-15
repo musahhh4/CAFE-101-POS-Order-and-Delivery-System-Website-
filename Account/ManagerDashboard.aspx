@@ -8,10 +8,19 @@
                 <a class="btn btn-outline" href="Reports.aspx" title="Sales trends, peak hours, and feedback">Reports</a>
                 <a class="btn btn-outline" href="CustomerManagement.aspx" title="Deactivate or reactivate customers">Customers</a>
                 <a class="btn btn-outline" href="EmployeeManagement.aspx" title="Deactivate or reactivate staff">Employees</a>
+                <a class="btn btn-outline" href="DeliveryCodes.aspx" title="Delivery orders locked after wrong codes">Locked deliveries<asp:Label ID="lblLockedBadge" runat="server" Visible="false" style="margin-left:8px;padding:1px 8px;border-radius:10px;background:#c0392b;color:#fff;font-size:12px;font-weight:700;" /></a>
                 <a class="btn btn-primary" href="MenuManagement.aspx" title="Add, edit, or remove menu items">Manage menu items</a>
             </div>
         </div>
     </section>
+
+    <asp:Panel ID="pnlLocked" runat="server" Visible="false" CssClass="section" style="padding-top:20px;padding-bottom:0;">
+        <div class="alert alert-danger" style="max-width:1160px;margin:0 auto;">
+            <strong><asp:Label ID="lblLockedCount" runat="server" /></strong> delivery order(s) locked after too many wrong delivery codes.
+            <a href="DeliveryCodes.aspx" style="font-weight:700;text-decoration:underline;">Review and unlock</a>
+        </div>
+    </asp:Panel>
+
     <section class="section" style="padding-top:20px;">
         <div class="grid grid-4">
             <div class="card reveal"><h3>Sales today</h3><div class="price" style="font-size:22px;">R<asp:Label ID="lblSales" runat="server" /></div></div>

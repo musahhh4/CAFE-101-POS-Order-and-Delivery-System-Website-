@@ -19,7 +19,16 @@
                         <td>
                             <asp:LinkButton runat="server" CssClass="btn btn-primary"
                                 CommandName="Advance" CommandArgument='<%# Eval("OrderID") + "|" + Eval("Status") %>'
-                                Text='<%# (string)Eval("Status") == "Ready" ? "Out for delivery" : "Mark delivered" %>' />
+                                Visible='<%# (string)Eval("Status") == "Ready" %>' Text="Out for delivery" />
+
+                            <asp:Panel runat="server" Visible='<%# (string)Eval("Status") == "OutForDelivery" %>'
+                                DefaultButton="btnDeliver">
+                                <asp:TextBox ID="txtOtp" runat="server" MaxLength="6" placeholder="Customer's 6-digit code"
+                                    autocomplete="off" inputmode="numeric" pattern="[0-9]*"
+                                    style="width:100%;margin-bottom:8px;padding:10px;border-radius:8px;text-align:center;letter-spacing:4px;" />
+                                <asp:LinkButton ID="btnDeliver" runat="server" CssClass="btn btn-primary"
+                                    CommandName="Deliver" CommandArgument='<%# Eval("OrderID") %>' Text="Confirm delivery" />
+                            </asp:Panel>
                         </td>
                     </tr>
                 </ItemTemplate>

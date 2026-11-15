@@ -255,6 +255,11 @@ namespace Cafe101Website
                 foreach (var line in lines)
                     DatabaseHelper.AddOnlineOrderItem(orderId, line.ItemID, line.Name, line.Quantity, line.Price);
 
+                // Delivery orders get a one-time code the driver must collect on arrival
+                // (shown + emailed to the customer on the confirmation page; Collection orders get none).
+                if (ddlFulfilment.SelectedValue == "Delivery")
+                    DeliveryOtp.Assign(orderId);
+
                 // Tell the managers' mailbox about scheduled orders (never fails checkout).
                 if (scheduledFor.HasValue)
                 {

@@ -15,6 +15,33 @@ namespace Cafe101Website.Account
     {
 
         /// <summary>
+        /// lblLockedBadge control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblLockedBadge;
+
+        /// <summary>
+        /// pnlLocked control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlLocked;
+
+        /// <summary>
+        /// lblLockedCount control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblLockedCount;
+
+        /// <summary>
         /// lblSales control.
         /// </summary>
         /// <remarks>
@@ -49,8 +76,6 @@ namespace Cafe101Website.Account
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblLowStockCount;
-
-
 
         /// <summary>
         /// rptTopSellers control.
@@ -87,7 +112,5 @@ namespace Cafe101Website.Account
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblNoLowStock;
-
-
     }
 }

@@ -22,6 +22,7 @@ namespace Cafe101Website
         {
             lblError.Visible = false;
             pnlResult.Visible = false;
+            pnlOtp.Visible = false;
 
             if (!int.TryParse(txtOrderId.Text.Trim(), out int orderId))
             {
@@ -78,12 +79,29 @@ namespace Cafe101Website
                 rptSteps.DataSource = view;
                 rptSteps.DataBind();
                 pnlResult.Visible = true;
+
+                ShowOtpIfOwner(orderId, orderType);
             }
             catch (Exception ex)
             {
                 Cafe101Website.Code.Logger.LogError("TrackOrder.aspx.cs", ex);
                 lblError.Visible = true; lblError.Text = "Order status is temporarily unavailable. Please try again shortly.";
             }
+        }
+
+        // Only the logged-in customer who placed the order ever sees its code.
+        void ShowOtpIfOwner(int orderId, string orderType)
+        {
+            if (orderType != "Delivery") return;
+            if (Session["Role"]?.ToString() != "Customer" || Session["UserId"] == null) return;
+            try
+            {
+                string otp = DeliveryOtp.GetForOwner(orderId, Convert.ToInt32(Session["UserId"]));
+                if (otp == null) return;
+                lblOtp.Text = otp;
+                pnlOtp.Visible = true;
+            }
+            catch (Exception ex) { Logger.LogError("TrackOrder.ShowOtpIfOwner", ex); }
         }
     }
 }
