@@ -250,7 +250,7 @@ namespace Cafe101Website.Account
             // ── Feedback (all-time) ──
             Guard("FeedbackSummary", () =>
             {
-                var fs = DatabaseHelper.GetFeedbackSummary();
+                var fs = ReportsData.GetFeedbackSummaryAll();   // service ratings + item reviews
                 if (fs.Rows.Count > 0 && fs.Rows[0]["AvgRating"] != DBNull.Value)
                 {
                     lblAvgRating.Text = Convert.ToDecimal(fs.Rows[0]["AvgRating"]).ToString("0.0");
@@ -261,7 +261,7 @@ namespace Cafe101Website.Account
 
             Guard("Feedback", () =>
             {
-                var feedback = ReportsData.GetRecentFeedback();
+                var feedback = ReportsData.GetRecentFeedback(20);
                 rptFeedback.DataSource = feedback;
                 rptFeedback.DataBind();
                 lblNoFeedback.Visible = feedback.Rows.Count == 0;

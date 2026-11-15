@@ -47,12 +47,22 @@
                 <label>Fulfilment</label>
                 <asp:DropDownList ID="ddlFulfilment" runat="server" AutoPostBack="true" OnSelectedIndexChanged="ddlFulfilment_Changed">
                     <asp:ListItem Text="Collect on campus" Value="Takeaway" />
-                    <asp:ListItem Text="Delivery (+R35.00 delivery fee)" Value="Delivery" />
+                    <asp:ListItem Text="Delivery (+R35.00 delivery fee, within 5 km of campus)" Value="Delivery" />
                 </asp:DropDownList>
+                <p class="delivery-range-hint">&#128205; We only deliver to addresses within a <strong>5 km radius of the campus</strong>.</p>
             </div>
             <asp:Panel ID="pnlDelivery" runat="server" Visible="false" CssClass="field">
                 <label>Delivery address</label>
                 <asp:TextBox ID="txtAddress" runat="server" TextMode="MultiLine" Rows="2" />
+                <div class="delivery-range-note">
+                    <strong>Delivery area:</strong> we currently deliver only to places within <strong>5 km of the campus</strong>.
+                    Addresses further away can&rsquo;t be delivered to at the standard delivery fee &mdash; please choose
+                    <em>Collect on campus</em> instead.
+                </div>
+                <label class="delivery-range-confirm">
+                    <asp:CheckBox ID="chkWithinRadius" runat="server" />
+                    I confirm my delivery address is within 5 km of the campus.
+                </label>
             </asp:Panel>
             <div class="field">
                 <label>Payment method</label>
@@ -119,6 +129,10 @@
         </div>
     </section>
     <style>
+        .delivery-range-hint{font-size:12.5px;color:var(--sub);margin:8px 0 0;}
+        .delivery-range-note{margin-top:10px;padding:10px 12px;border-left:3px solid var(--gold,#C49A52);background:var(--surface-hi,#221A15);border-radius:8px;font-size:13px;line-height:1.5;}
+        .delivery-range-confirm{display:flex;align-items:flex-start;gap:8px;margin-top:10px;font-size:13.5px;font-weight:500;cursor:pointer;}
+        .delivery-range-confirm input{margin-top:3px;}
         .pay-fixed{padding:12px 14px;border:1px solid var(--border,#3a2f26);border-radius:10px;font-weight:600;}
         .card-box .sub-label{display:block;font-size:13px;font-weight:500;margin:10px 0 4px;}
         .card-box input[type=text],.card-box input[type=password]{width:100%;box-sizing:border-box;}

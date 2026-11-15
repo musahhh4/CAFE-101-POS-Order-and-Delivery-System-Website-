@@ -51,6 +51,24 @@ namespace Cafe101Website
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl brandLiveText;
 
         /// <summary>
+        /// liDashboard control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl liDashboard;
+
+        /// <summary>
+        /// liHome control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl liHome;
+
+        /// <summary>
         /// liMenu control.
         /// </summary>
         /// <remarks>
@@ -69,6 +87,15 @@ namespace Cafe101Website
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl liAbout;
 
         /// <summary>
+        /// liContact control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl liContact;
+
+        /// <summary>
         /// liFAQ control.
         /// </summary>
         /// <remarks>
@@ -85,6 +112,15 @@ namespace Cafe101Website
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl liTrackOrder;
+
+        /// <summary>
+        /// liMenuItems control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl liMenuItems;
 
         /// <summary>
         /// liEmployees control.

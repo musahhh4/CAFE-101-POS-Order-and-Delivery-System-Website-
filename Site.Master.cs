@@ -33,6 +33,10 @@ namespace Cafe101Website
         {
             string role = Session["Role"] as string;
 
+            // Managers/Owners don't use the customer pages (Home, Menu, About, Contact, FAQ, Cart...):
+            // if they land on one (old bookmark, logo click) they go to their own dashboard instead.
+            if (role == "Manager" || role == "Owner") RedirectManagerFromCustomerPages();
+
             SetOpenStatus();
 
             // Cart is a Customer-only concept - staff roles (Manager/Owner/
@@ -141,15 +145,20 @@ namespace Cafe101Website
             {
                 case "Manager":
                 case "Owner":
+                    // Manager nav: Dashboard, Menu items, Employees, Reports, Customers (+ mailbox icon).
+                    // The customer pages (Home, Menu, About, Contact, FAQ) are removed.
+                    liDashboard.Visible = true;
+                    liMenuItems.Visible = true;
+                    liHome.Visible = false;
+                    liContact.Visible = false;
                     liMenu.Visible = false;   // managers don't order food, so no Menu tab
-                    liAbout.Visible = true;
+                    liAbout.Visible = false;
                     liFAQ.Visible = false;
                     liEmployees.Visible = true;
                     liReports.Visible = true;
                     liCustomers.Visible = true;
                     liDeliveryQueue.Visible = false;
                     liStaffPortal.Visible = false;
-                    HideOrderingButtons();
                     break;
 
                 case "DeliveryStaff":
@@ -187,6 +196,22 @@ namespace Cafe101Website
                     liStaffPortal.Visible = false;
                     break;
             }
+        }
+
+        // Customer-facing pages a manager has no use for. (ItemDetails is deliberately NOT listed:
+        // the manager's mailbox "Open" link on older item-review messages points to it.)
+        static readonly string[] ManagerBlockedPages =
+        {
+            "default.aspx", "menu.aspx", "about.aspx", "contact.aspx", "faq.aspx",
+            "cart.aspx", "checkout.aspx", "trackorder.aspx", "orderhistory.aspx",
+            "orderreview.aspx", "feedback.aspx"
+        };
+
+        void RedirectManagerFromCustomerPages()
+        {
+            string page = System.IO.Path.GetFileName(Request.AppRelativeCurrentExecutionFilePath ?? "").ToLowerInvariant();
+            if (Array.IndexOf(ManagerBlockedPages, page) >= 0)
+                Response.Redirect("~/Account/ManagerDashboard.aspx");
         }
 
         // Removes the "Home" and "Contact" items from the top nav for delivery staff.

@@ -177,6 +177,15 @@ namespace Cafe101Website
                 return;
             }
 
+            // We only deliver within 5 km of the campus (distance isn't calculated - the customer confirms it)
+            if (ddlFulfilment.SelectedValue == "Delivery" && !chkWithinRadius.Checked)
+            {
+                lblError.Visible = true;
+                lblError.Text = "We only deliver to addresses within 5 km of the campus. Please confirm your address is within this area, or choose collection instead.";
+                BindSummary();
+                return;
+            }
+
             // Scheduled order: validate the requested date/time before anything else happens
             DateTime? scheduledFor = null;
             if (rblWhen.SelectedValue == "Later")

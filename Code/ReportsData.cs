@@ -130,13 +130,67 @@ namespace Cafe101Website.Code
                 "GROUP BY u.UserID, u.FirstName, u.LastName ORDER BY COUNT(*) DESC",
                 new SqlParameter("@from", from), new SqlParameter("@to", to));
 
-        // ── FEEDBACK (falls back if the date column has a different name) ──
+        // ── FEEDBACK: order/service ratings AND item reviews, newest first ──
+        // The manager's "Customer reviews" table used to read ServiceRating only, so the per-item
+        // reviews customers write on the item pages (Review table) never showed up. Both are
+        // combined here. If the Review table can't be read, it falls back to service ratings only.
         public static DataTable GetRecentFeedback(int topN = 8)
         {
             try
             {
+                string itemCol = ReviewItemColumn();
+                if (itemCol != null)
+                {
+                    return DatabaseHelper.GetDataTable(
+                        "SELECT TOP(@n) x.Rating, x.Comment, x.About, CONVERT(NVARCHAR(10), x.Created, 103) AS FeedbackDate " +
+                        "FROM (" +
+                        "  SELECT f.Rating AS Rating, ISNULL(f.Comment,'') AS Comment, N'Service' AS About, f.CreatedAt AS Created " +
+                        "  FROM ServiceRating f " +
+                        "  UNION ALL " +
+                        "  SELECT r.Rating, ISNULL(r.Comment,''), N'Item: ' + ISNULL(m.Name, N'Menu item'), r.ReviewDate " +
+                        "  FROM Review r LEFT JOIN MenuItems m ON m.ItemID = r." + itemCol +
+                        ") x ORDER BY x.Created DESC",
+                        new SqlParameter("@n", topN));
+                }
+            }
+            catch (Exception ex) { Logger.LogError("ReportsData.GetRecentFeedback (with item reviews)", ex); }
+
+            return ServiceOnlyFeedback(topN);
+        }
+
+        // Average + count across service ratings and item reviews (all-time).
+        public static DataTable GetFeedbackSummaryAll()
+        {
+            try
+            {
+                if (ReviewItemColumn() != null)
+                {
+                    return DatabaseHelper.GetDataTable(
+                        "SELECT AVG(CAST(x.Rating AS DECIMAL(5,2))) AS AvgRating, COUNT(*) AS TotalReviews " +
+                        "FROM (SELECT Rating FROM ServiceRating UNION ALL SELECT Rating FROM Review) x");
+                }
+            }
+            catch (Exception ex) { Logger.LogError("ReportsData.GetFeedbackSummaryAll", ex); }
+
+            return DatabaseHelper.GetFeedbackSummary();
+        }
+
+        // The project has used both ItemID and MenuItemID as the Review table's item column.
+        static string ReviewItemColumn()
+        {
+            var dt = DatabaseHelper.GetDataTable(
+                "SELECT CASE WHEN COL_LENGTH('dbo.Review','MenuItemID') IS NOT NULL THEN 'MenuItemID' " +
+                "WHEN COL_LENGTH('dbo.Review','ItemID') IS NOT NULL THEN 'ItemID' ELSE NULL END AS Col");
+            if (dt.Rows.Count == 0 || dt.Rows[0][0] == DBNull.Value) return null;
+            return Convert.ToString(dt.Rows[0][0]);
+        }
+
+        static DataTable ServiceOnlyFeedback(int topN)
+        {
+            try
+            {
                 return DatabaseHelper.GetDataTable(
-                    "SELECT TOP(@n) f.Rating, ISNULL(f.Comment,'') AS Comment, " +
+                    "SELECT TOP(@n) f.Rating, ISNULL(f.Comment,'') AS Comment, N'Service' AS About, " +
                     "CONVERT(NVARCHAR(10), f.CreatedAt, 103) AS FeedbackDate " +
                     "FROM ServiceRating f ORDER BY f.CreatedAt DESC",
                     new SqlParameter("@n", topN));
@@ -144,7 +198,7 @@ namespace Cafe101Website.Code
             catch (SqlException)
             {
                 return DatabaseHelper.GetDataTable(
-                    "SELECT TOP(@n) Rating, ISNULL(Comment,'') AS Comment, '' AS FeedbackDate FROM ServiceRating",
+                    "SELECT TOP(@n) Rating, ISNULL(Comment,'') AS Comment, N'Service' AS About, '' AS FeedbackDate FROM ServiceRating",
                     new SqlParameter("@n", topN));
             }
         }

@@ -48,12 +48,14 @@
 
                 <div class="nav-collapse" id="navLinks">
                     <ul class="nav-primary">
-                        <li><a runat="server" href="~/Default.aspx">Home</a></li>
+                        <li id="liDashboard" runat="server" Visible="false"><a runat="server" href="~/Account/ManagerDashboard.aspx">Dashboard</a></li>
+                        <li id="liHome" runat="server"><a runat="server" href="~/Default.aspx">Home</a></li>
                         <li id="liMenu" runat="server"><a runat="server" href="~/Menu.aspx">Menu</a></li>
                         <li id="liAbout" runat="server"><a runat="server" href="~/About.aspx">About</a></li>
-                        <li><a runat="server" href="~/Contact.aspx">Contact</a></li>
+                        <li id="liContact" runat="server"><a runat="server" href="~/Contact.aspx">Contact</a></li>
                         <li id="liFAQ" runat="server"><a runat="server" href="~/FAQ.aspx">FAQ</a></li>
                         <li id="liTrackOrder" runat="server"><a runat="server" href="~/TrackOrder.aspx">Track Order</a></li>
+                        <li id="liMenuItems" runat="server" Visible="false"><a runat="server" href="~/Account/MenuManagement.aspx">Menu items</a></li>
                         <li id="liEmployees" runat="server" Visible="false"><a runat="server" href="~/Account/EmployeeManagement.aspx">Employees</a></li>
                         <li id="liReports" runat="server" Visible="false"><a runat="server" href="~/Account/Reports.aspx">Reports</a></li>
                         <li id="liCustomers" runat="server" Visible="false"><a runat="server" href="~/Account/CustomerManagement.aspx">Customers</a></li>
@@ -217,10 +219,6 @@
         }
     </script>
     <div id="toastStack" class="toast-stack"></div>
-    <div class="sticky-order-bar" id="stickyBar">
-        <span>Hungry? Order ahead and skip the queue.</span>
-        <a href="Menu.aspx" class="btn btn-primary" style="padding:9px 20px;">Order now</a>
-    </div>
     <script>
         // Sticky order bar appears after scrolling past the hero
         window.addEventListener('scroll', function () {

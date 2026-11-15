@@ -183,18 +183,18 @@
     <section class="section">
         <div class="grid grid-2">
             <div>
-                <h3 style="text-align:left;">Customer feedback report</h3>
+                <h3 id="reviews" style="text-align:left;">Customer reviews</h3>
                 <p class="lede" style="text-align:left;">Average rating: <strong><asp:Label ID="lblAvgRating" runat="server" /></strong>
-                   from <asp:Label ID="lblReviewCount" runat="server" /> review(s) &mdash; all-time</p>
+                   from <asp:Label ID="lblReviewCount" runat="server" /> review(s) &mdash; service ratings and item reviews, all-time</p>
                 <table>
-                    <tr><th>Rating</th><th>Comment</th><th>Date</th></tr>
+                    <tr><th>About</th><th>Rating</th><th>Comment</th><th>Date</th></tr>
                     <asp:Repeater ID="rptFeedback" runat="server">
                         <ItemTemplate>
-                            <tr><td><%# Eval("Rating") %>/5</td><td><%# Server.HtmlEncode(Convert.ToString(Eval("Comment"))) %></td><td><%# Eval("FeedbackDate") %></td></tr>
+                            <tr><td><%# Server.HtmlEncode(Convert.ToString(Eval("About"))) %></td><td><%# Eval("Rating") %>/5</td><td><%# Server.HtmlEncode(Convert.ToString(Eval("Comment"))) %></td><td><%# Eval("FeedbackDate") %></td></tr>
                         </ItemTemplate>
                     </asp:Repeater>
                 </table>
-                <asp:Label ID="lblNoFeedback" runat="server" CssClass="empty-state" Text="No customer feedback yet." Visible="false" />
+                <asp:Label ID="lblNoFeedback" runat="server" CssClass="empty-state" Text="No customer reviews yet." Visible="false" />
             </div>
             <div>
                 <h3 style="text-align:left;">Cancellation / refund report</h3>
