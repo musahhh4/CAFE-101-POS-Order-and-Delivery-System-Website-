@@ -62,7 +62,6 @@
     <Content Include="Account\Mailbox.aspx" />
     <Content Include="Account\ManagerDashboard.aspx" />
     <Content Include="Account\ManagerProfile.aspx" />
-    <Content Include="Account\OrderConfirmation.aspx" />
     <Content Include="Cart.aspx" />
     <Content Include="Checkout.aspx" />
     <Content Include="Content\Images\menu\menu-images\menu\americano.jpg" />
@@ -443,7 +442,13 @@
     <Content Include="Content\Images\menu\menu-images\menu\README.md" />
   </ItemGroup>
   <ItemGroup>
-    <Content Include="secrets.config" />
+    <None Include="Properties\PublishProfiles\IST-WST-Group-26 - Web Deploy.pubxml" />
+    <None Include="Web.Debug.config">
+      <DependentUpon>Web.config</DependentUpon>
+    </None>
+    <None Include="Web.Release.config">
+      <DependentUpon>Web.config</DependentUpon>
+    </None>
   </ItemGroup>
   <PropertyGroup>
     <VisualStudioVersion Condition="'$(VisualStudioVersion)' == ''">10.0</VisualStudioVersion>
