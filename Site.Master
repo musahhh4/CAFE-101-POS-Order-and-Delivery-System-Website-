@@ -80,7 +80,7 @@
                                 <div class="account-panel-name">Notifications</div>
                                 <asp:Repeater ID="rptNotifs" runat="server">
                                     <ItemTemplate>
-                                        <a class='notif-item<%# (bool)Eval("IsRead") ? "" : " unread" %>' href='<%# ResolveUrl("~/TrackOrder.aspx?id=") + Eval("OrderID") %>'>
+                                        <a class='notif-item<%# (bool)Eval("IsRead") ? "" : " unread" %>' href='<%# ResolveUrl("~/TrackOrder.aspx?id=") + Eval("OrderID") + "&nid=" + Eval("NotificationID") %>'>
                                             <%# Server.HtmlEncode(Eval("Message").ToString()) %><small><%# Eval("CreatedAt") %></small>
                                         </a>
                                     </ItemTemplate>

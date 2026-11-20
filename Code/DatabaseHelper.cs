@@ -549,6 +549,14 @@ namespace Cafe101Website.Code
             ExecuteNonQuery("UPDATE Notifications SET IsRead=1 WHERE UserID=@u AND IsRead=0",
                 new SqlParameter("@u", userId));
 
+        public static void MarkNotificationRead(int notificationId, int userId) =>
+    ExecuteNonQuery("UPDATE Notifications SET IsRead=1 WHERE NotificationID=@nid AND UserID=@u AND IsRead=0",
+        new SqlParameter("@nid", notificationId), new SqlParameter("@u", userId));
+
+        public static string GetUserAddress(int userId) =>
+    Convert.ToString(ExecuteScalar("SELECT Address FROM Users WHERE UserID=@u",
+        new SqlParameter("@u", userId)));
+
         // -- MANAGER MAILBOX ----------------------------------------------
         // One shared inbox for all managers/owners. Posting never throws, so a
         // mailbox problem can never break a customer's order or review.

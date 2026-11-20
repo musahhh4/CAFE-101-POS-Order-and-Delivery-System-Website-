@@ -61,6 +61,8 @@ namespace Cafe101Website
                     ddlScheduleTime.Items.Add(h.ToString("00") + ":30");
                 }
                 txtName.Text = Session["FullName"]?.ToString();
+                if (Session["UserId"] != null)
+                    txtAddress.Text = DatabaseHelper.GetUserAddress((int)Session["UserId"]);
 
                 // Arriving from the "Schedule for later" button on the cart
                 if (Request.QueryString["when"] == "later")
@@ -152,6 +154,12 @@ namespace Cafe101Website
 
         protected void ddlFulfilment_Changed(object sender, EventArgs e)
         {
+            if (ddlFulfilment.SelectedValue == "Delivery"
+                && string.IsNullOrWhiteSpace(txtAddress.Text)
+                && Session["UserId"] != null)
+            {
+                txtAddress.Text = DatabaseHelper.GetUserAddress((int)Session["UserId"]);
+            }
             pnlDelivery.Visible = ddlFulfilment.SelectedValue == "Delivery";
             BindSummary();
         }

@@ -37,17 +37,23 @@
 
                 <div class="grid grid-2" style="gap:12px;">
                     <div class="field"><label>First name</label>
-                        <asp:TextBox ID="txtFirst" runat="server" />
-                        <asp:RequiredFieldValidator runat="server" ControlToValidate="txtFirst" CssClass="field-error" Text="Required" Display="Dynamic" ValidationGroup="Signup" /></div>
+                        <asp:TextBox ID="txtFirst" runat="server" MaxLength="50" onkeypress="return lettersOnly(event)" oninput="cleanName(this)" />
+                        <asp:RequiredFieldValidator runat="server" ControlToValidate="txtFirst" CssClass="field-error" Text="Required" Display="Dynamic" ValidationGroup="Signup" />
+                        <asp:RegularExpressionValidator runat="server" ControlToValidate="txtFirst" CssClass="field-error" Display="Dynamic" ValidationGroup="Signup"
+   ValidationExpression="^[A-Za-zÀ-ÿ]+$" Text="Letters only" />
+                    </div>
                     <div class="field"><label>Last name</label>
-                        <asp:TextBox ID="txtLast" runat="server" />
+                        <asp:TextBox ID="txtLast" runat="server" MaxLength="50" onkeypress="return lettersOnly(event)" oninput="cleanName(this)" />
                         <asp:RequiredFieldValidator runat="server" ControlToValidate="txtLast" CssClass="field-error" Text="Required" Display="Dynamic" ValidationGroup="Signup" /></div>
-                </div>
+                <asp:RegularExpressionValidator runat="server" ControlToValidate="txtLast" CssClass="field-error" Display="Dynamic" ValidationGroup="Signup"
+    ValidationExpression="^[A-Za-zÀ-ÿ]+$" Text="Letters only" />
+                    </div>
                 <div class="field"><label>Email address</label>
                     <asp:TextBox ID="txtRegEmail" runat="server" TextMode="Email" />
                     <asp:RequiredFieldValidator runat="server" ControlToValidate="txtRegEmail" CssClass="field-error" Text="Required" Display="Dynamic" ValidationGroup="Signup" />
                     <asp:RegularExpressionValidator runat="server" ControlToValidate="txtRegEmail" CssClass="field-error" Display="Dynamic"
-                        ValidationExpression="^[^@\s]+@[^@\s]+\.[^@\s]+$" Text="Enter a valid email address" ValidationGroup="Signup" /></div>
+                        ValidationExpression="^[^@\s]+@[^@\s]+\.[^@\s]+$" Text="Enter a valid email address" ValidationGroup="Signup" />
+                </div>
                 <div class="field"><label>Phone number</label>
 <asp:TextBox ID="txtPhone" runat="server"
     ClientIDMode="Static"
@@ -149,5 +155,16 @@
                          phone.value = v.slice(0, 10);            // max 10 digits
                      });
                  })();
+   
+                
+    </script><script>
+                 function lettersOnly(e) {
+                     var c = e.which || e.keyCode;
+                     if (c < 32) return true;   // allow Backspace, Enter, etc.
+                     return /[A-Za-zÀ-ÿ]/.test(String.fromCharCode(c));
+                 }
+                 function cleanName(box) {
+                     box.value = box.value.replace(/[^A-Za-zÀ-ÿ]/g, '');
+                 }
     </script>
 </asp:Content>

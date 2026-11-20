@@ -96,6 +96,9 @@ namespace Cafe101Website
             try
             {
                 int uid = (int)Session["UserId"];
+                int nid;
+                if (int.TryParse(Request.QueryString["nid"], out nid))
+                    DatabaseHelper.MarkNotificationRead(nid, uid);
                 int unread = DatabaseHelper.GetUnreadNotificationCount(uid);
                 lblNotifCount.Visible = unread > 0;
                 lblNotifCount.Text = unread.ToString();
@@ -115,8 +118,8 @@ namespace Cafe101Website
         protected void lnkMarkRead_Click(object sender, EventArgs e)
         {
             DatabaseHelper.MarkNotificationsRead((int)Session["UserId"]);
+            BindNotifications();
         }
-
         void BindMailboxCount()
         {
             try
