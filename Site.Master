@@ -158,7 +158,7 @@
              (e.g. the home page "Specials" section) AND the footer. -->
         <div class="video-zone">
             <video class="footer-video" autoplay muted loop playsinline preload="metadata" aria-hidden="true">
-                <source src="<%= ResolveUrl("~/Content/Videos/footer.mp4") %>" type="video/mp4" />
+                <source src="<%= ResolveUrl("~/Content/Videos/Footer.mp4") %>" type="video/mp4" />
             </video>
 
             <asp:ContentPlaceHolder ID="BottomContent" runat="server" />
